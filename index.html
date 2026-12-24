@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF7E8">
+  <title>单词小狗</title>
+  <link rel="stylesheet" href="css/style.css?v=0.5.1">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 首页 ================= -->
+  <main id="home" class="screen">
+    <header id="topbar" class="topbar">
+      <button id="pet-id" class="pet-id pet-id-btn" type="button" aria-label="我的宠物">
+        <span id="mini-pet" class="mini-pet"></span>
+        <span id="pet-name">豆豆</span>
+        <span id="pet-level" class="pill">Lv.1</span>
+      </button>
+      <div class="top-right">
+        <div id="streak-chip" class="streak" title="连续打卡">🔥<b id="streak-days">0</b></div>
+        <div id="home-bones" class="bones"><span>🦴</span><b id="bone-count">20</b></div>
+      </div>
+    </header>
+
+    <!-- 正常模式 -->
+    <div id="home-inner" class="home-inner">
+      <div class="stage">
+        <div id="bubble" class="bubble">今天也要一起加油吧！</div>
+        <div id="pet-stage" class="pet-stage" aria-label="我的宠物"></div>
+        <div id="stage-fx" class="stage-fx" aria-hidden="true"></div>
+      </div>
+
+      <div id="pet-switch" class="pet-switch" hidden></div>
+
+      <div id="toy-bar" class="toy-bar" aria-label="陪宠物玩"></div>
+
+      <button id="quest-strip" class="quest-strip" type="button">
+        <span class="qs-left">📋 今日任务</span>
+        <span id="quest-strip-text" class="qs-mid">0 / 3</span>
+        <span class="qs-arrow">›</span>
+      </button>
+
+      <div class="stat-pair">
+        <div class="stat-col">
+          <div class="stat-head"><span>🍖 饱食度</span><span id="fullness-num">70 / 100</span></div>
+          <div id="fullness-bar" class="bar"><i id="fullness-fill" style="width:70%"></i></div>
+        </div>
+        <div class="stat-col">
+          <div class="stat-head"><span>💖 心情</span><span id="mood-num">75 / 100</span></div>
+          <div id="mood-bar" class="bar mood"><i id="mood-fill" style="width:75%"></i></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-study" class="btn btn-primary btn-block" type="button">📖 开始背单词</button>
+        <button id="btn-feed" class="btn btn-secondary btn-block" type="button">🍖 喂小狗（-10 🦴）</button>
+      </div>
+    </div>
+
+    <!-- 纯背词模式（家长开关） -->
+    <div id="pure-inner" class="home-inner pure-inner" hidden>
+      <div class="pure-card">
+        <div class="pure-emoji">📚</div>
+        <div class="pure-title">纯背词模式</div>
+        <div class="pure-sub">已学会 <b id="pure-learned">0</b> 个单词 · 背了 <b id="pure-rounds">0</b> 轮</div>
+      </div>
+      <div class="actions">
+        <button id="btn-study-pure" class="btn btn-primary btn-block" type="button">📖 开始背单词</button>
+      </div>
+    </div>
+
+    <nav class="home-nav">
+      <button id="btn-pets" class="nav-btn" type="button">
+        <span class="nav-ico">🐾</span><span>宠物</span>
+        <span id="pets-dot" class="nav-dot" hidden></span>
+      </button>
+      <button id="btn-shop" class="nav-btn" type="button"><span class="nav-ico">🛒</span><span>商店</span></button>
+      <button id="btn-achievements" class="nav-btn" type="button"><span class="nav-ico">🏅</span><span>成就</span></button>
+      <button id="btn-report" class="nav-btn" type="button"><span class="nav-ico">📊</span><span>报告</span></button>
+      <button id="btn-settings" class="nav-btn" type="button"><span class="nav-ico">⚙️</span><span>设置</span></button>
+    </nav>
+  </main>
+
+  <!-- ================= 背单词 ================= -->
+  <section id="study" class="overlay" hidden>
+    <div id="study-bg" class="study-bg" aria-hidden="true"></div>
+    <div class="study-top">
+      <button id="btn-close-study" class="icon-btn" type="button" aria-label="返回">✖</button>
+      <div id="study-progress-text" class="study-progress-text">第 1 / 5 题</div>
+      <div id="study-buddy" class="study-buddy" aria-hidden="true">
+        <span id="study-buddy-svg" class="study-buddy-svg"></span>
+      </div>
+    </div>
+    <div class="progress"><i id="study-progress-fill" style="width:20%"></i></div>
+    <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+    <div class="word-area">
+      <div id="float-layer" class="float-layer"></div>
+      <div id="q-hint" class="q-hint">选出正确的中文意思</div>
+      <div id="word-display" class="word-en">apple</div>
+      <div id="word-phonetic" class="word-phonetic" hidden></div>
+      <button id="btn-speak" class="speak-btn" type="button" aria-label="读一遍">🔊 听一听</button>
+
+      <div id="spell-area" class="spell-area" hidden>
+        <div id="spell-slots" class="spell-slots"></div>
+        <div id="spell-tiles" class="spell-tiles"></div>
+      </div>
+    </div>
+
+    <div id="options" class="options"><!-- JS 渲染 4 个选项 --></div>
+    <div id="feedback" class="feedback" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= 结算 ================= -->
+  <section id="result" class="overlay" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div class="result-inner">
+      <div class="result-emoji">🎉</div>
+      <div class="result-title">一轮完成！</div>
+      <div id="result-stars" class="result-stars">⭐⭐⭐⭐⭐</div>
+      <div id="result-score" class="result-score">答对 5 / 5 题</div>
+      <div id="result-extra" class="result-extra"></div>
+      <div id="result-recalled" class="result-recalled" hidden>🐶 小狗回来啦！</div>
+      <div class="result-gains">
+        <div class="gain"><span>🦴</span><b id="result-bones">+10</b><small>骨头</small></div>
+        <div class="gain"><span>✨</span><b id="result-xp">+15</b><small>经验</small></div>
+      </div>
+      <div id="result-hint" class="result-hint"></div>
+      <div class="actions">
+        <button id="btn-home" class="btn btn-primary btn-block" type="button">🏠 回家看小狗</button>
+        <button id="btn-again" class="btn btn-ghost btn-block" type="button">再来一轮</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 宠物 / 图鉴 ================= -->
+  <section id="pets" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="pets" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">🐾 我的宠物</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div id="pets-summary" class="pets-summary"></div>
+      <div id="pet-list" class="pet-list"></div>
+      <div class="pets-tip">💡 只有带在身边的那只才会饿和掉心情，其他伙伴在小屋里休息，不用喂～<br>解锁方式：学会 30 个单词领养小猫，连续打卡 3 天领养小兔。</div>
+    </div>
+  </section>
+
+  <!-- ================= 商店 ================= -->
+  <section id="shop" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="shop" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">🛒 骨头商店</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div class="shop-bones">我的骨头：<b id="shop-bones">0</b> 🦴</div>
+      <div id="shop-list" class="shop-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 成就 ================= -->
+  <section id="achievements" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="achievements" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">🏅 成就徽章</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div id="ach-summary" class="ach-summary">已解锁 0 / 14</div>
+      <div id="ach-list" class="ach-grid"></div>
+    </div>
+  </section>
+
+  <!-- ================= 学习报告 ================= -->
+  <section id="report" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="report" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">📊 学习报告</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div id="report-body" class="report-body"></div>
+    </div>
+  </section>
+
+  <!-- ================= 错题本 ================= -->
+  <section id="wrongbook" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="wrongbook" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">📝 错题本</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div id="wrongbook-list" class="wrong-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 今日任务 ================= -->
+  <div id="quests-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-title">📋 今日任务</div>
+      <div class="streak-box">
+        <div class="streak-big">🔥 <b id="q-streak">0</b> 天</div>
+        <div class="streak-sub">最长 <b id="q-best">0</b> 天 · 每天背一轮就算打卡</div>
+      </div>
+      <div id="quest-list" class="quest-list"></div>
+      <button id="btn-close-quests" class="btn btn-primary btn-block" type="button">好啦</button>
+    </div>
+  </div>
+
+  <!-- ================= 设置 ================= -->
+  <div id="settings" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-title">⚙️ 设置</div>
+
+      <label class="field">
+        <span id="name-label">宠物名字</span>
+        <input id="input-name" type="text" maxlength="8" autocomplete="off" placeholder="豆豆">
+      </label>
+
+      <div class="grade-row">
+        <span class="grade-label">词库范围</span>
+        <div id="grade-chips" class="grade-chips">
+          <button type="button" class="chip" data-grade="3">三年级</button>
+          <button type="button" class="chip" data-grade="4">四年级</button>
+          <button type="button" class="chip" data-grade="5">五年级</button>
+          <button type="button" class="chip" data-grade="6">六年级</button>
+          <button type="button" class="chip" data-grade="all">全部</button>
+        </div>
+      </div>
+
+      <label class="switch-row">
+        <span>🔊 声音</span>
+        <input id="switch-sound" type="checkbox" class="switch">
+      </label>
+
+      <label class="switch-row">
+        <span>📚 纯背词模式<br><small>家长开关：打开后不显示宠物和喂食</small></span>
+        <input id="switch-pure" type="checkbox" class="switch">
+      </label>
+
+      <button id="btn-reset" class="btn-text-danger" type="button">重新开始（清空进度）</button>
+      <button id="btn-close-settings" class="btn btn-primary btn-block" type="button">好啦</button>
+    </div>
+  </div>
+
+  <!-- ================= 新手引导 ================= -->
+  <div id="tutorial" class="tutorial" hidden>
+    <div class="tut-card">
+      <div id="tut-icon" class="tut-icon">🐶</div>
+      <div id="tut-title" class="tut-title">这是你的小狗</div>
+      <div id="tut-text" class="tut-text">它会陪你一起背单词。</div>
+      <div id="tut-dots" class="tut-dots"><i></i><i></i><i></i><i></i></div>
+      <div class="tut-actions">
+        <button id="tut-skip" class="btn btn-ghost btn-block" type="button">跳过</button>
+        <button id="tut-next" class="btn btn-primary btn-block" type="button">下一步</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/words.js?v=0.5.1"></script>
+<script src="js/app.js?v=0.5.1"></script>
+</body>
+</html>
