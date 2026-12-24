@@ -1,6 +1,6 @@
 # 第三方开源与数据声明（THIRD_PARTY_NOTICES）
 
-`word-pet`（单词小狗）自身代码为原创；v0.4 / v0.5 引入/参考了以下第三方成果，按许可证登记。
+`word-pet`（单词小狗）自身代码为原创；v0.4 / v0.5 / v0.7 引入/参考了以下第三方成果，按许可证登记。
 
 ## 1. RealKai42/qwerty-learner（词表数据）
 
@@ -23,12 +23,14 @@
 - 许可证：MIT
 - 用途：v0.4 的待机小动作（打哈欠 / 伸懒腰 / 抖抖 / 蹦一下、闲时氛围粒子）参考其浏览器电子宠物的交互模式，使用本项目自己的内联 SVG + CSS/JS 重写（`js/app.js` 中 `scheduleIdle` / `maybeIdleAct` / `ambientSpark` 与 `css/style.css` 中 `idle-*` 动画），未直接拷贝其源码文件。
 
-## 4. jdecked/twemoji（v0.5 答对配图：emoji 图形）
+## 4. jdecked/twemoji（v0.5 答对配图 + v0.7 补全：emoji 图形）
 
 - 仓库：https://github.com/jdecked/twemoji （Twitter Twemoji 的维护分支）
 - 许可证：图形 **CC-BY 4.0**（代码 MIT）
-- 用途：v0.5 中 471 个词条的 emoji 配图（去重后 368 个 SVG，存于 `img/emoji/<codepoint>.svg`）。
+- 用途：v0.5 中 471 个词条的 emoji 配图；v0.7 补全后共 **680** 个词条用 emoji 配图、另有 2 个玩具图标（拔河绳 `1faa2.svg` / 小风筝 `1fa81.svg`），去重后共 **484 个 SVG**，存于 `img/emoji/<codepoint>.svg`。
 - 署名：图形版权归 Twitter, Inc. 及其他贡献者（Twemoji），许可全文 https://creativecommons.org/licenses/by/4.0/ 。本仓库保留本署名与许可链接。
+
+> v0.7 新增的 `img/custom/*.svg`（52 个：数字键帽 / 序数卡 / 楼层卡 / 星期卡 / 月份卡 / 方位示意图）为本项目自绘原创图形（记录见 `pic_sources.json` 的 `custom` 段），其中数字键帽内部引用了 Twemoji 键帽 SVG（同为 CC-BY 4.0，已在 `img/emoji/` 中）。
 
 ## 5. 英文维基百科 / 维基共享资源（v0.5 答对配图：实物/场景照片）
 

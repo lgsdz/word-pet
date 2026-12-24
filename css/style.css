@@ -138,12 +138,16 @@ button { font-family: inherit; }
 }
 .pet-stage.jump svg { animation: jump 0.5s ease; }
 .pet-stage.eating svg { animation: chew 0.42s ease 2; }
+/* v0.7：摸摸随机反应（转圈 / 扭一扭）+ 拔河 */
+.pet-stage.twirl svg { animation: twirl 0.76s ease; }
+.pet-stage.wiggle svg { animation: wiggle 0.55s ease; }
+.pet-stage.tug svg { animation: tug 1.2s ease-in-out; }
 
 /* ---------------- 小狗 SVG 动效 ---------------- */
 .pet-svg .pet-bob { animation: bob 2.4s ease-in-out infinite; }
 .pet-svg .tail {
   transform-box: view-box;
-  transform-origin: 178px 156px;
+  transform-origin: 174px 168px;
   animation: wag 1.3s ease-in-out infinite;
 }
 .pet-svg.mood-ok .tail { animation-duration: 2.2s; }
@@ -154,6 +158,9 @@ button { font-family: inherit; }
 @keyframes wag { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
 @keyframes jump { 0% { transform: scale(1); } 35% { transform: scale(1.08) translateY(-10px); } 70% { transform: scale(0.97); } 100% { transform: scale(1); } }
 @keyframes chew { 0% { transform: scale(1); } 50% { transform: scale(1.07, 0.95); } 100% { transform: scale(1); } }
+@keyframes twirl { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-7deg) translateX(-4px); } 45% { transform: rotate(7deg) translateX(4px); } 70% { transform: rotate(-4deg) translateX(-2px); } }
+@keyframes tug { 0%, 100% { transform: translateX(0) rotate(0deg); } 20% { transform: translateX(-12px) rotate(-5deg); } 45% { transform: translateX(10px) rotate(4deg); } 70% { transform: translateX(-8px) rotate(-3deg); } }
 @keyframes floatUp {
   0% { opacity: 0; transform: translate(-50%, 14px) scale(0.8); }
   25% { opacity: 1; transform: translate(-50%, 0) scale(1.12); }
@@ -651,6 +658,7 @@ button { font-family: inherit; }
 }
 .shop-item.owned { background: #FFFBF1; }
 .shop-icon { font-size: 34px; line-height: 1.2; }
+.shop-ico-img { width: 41px; height: 41px; display: block; margin: 0 auto; }
 .shop-name { font-weight: 800; font-size: 16px; margin-top: 2px; }
 .shop-desc { font-size: 12px; color: #6B5540; font-weight: 600; min-height: 30px; margin: 2px 0 6px; }
 .shop-btn {
@@ -839,6 +847,8 @@ button { font-family: inherit; }
 }
 .toy-btn:active { transform: scale(0.94); }
 .toy-ico { font-size: 16px; line-height: 1.2; }
+.toy-ico-img { width: 18px; height: 18px; display: block; }
+.toy-fx-img { width: 38px; height: 38px; display: block; }
 
 /* 舞台飘字 / 爱心粒子 */
 .stage-float {
@@ -864,6 +874,22 @@ button { font-family: inherit; }
 .toy-fx-ball { animation: toyRoll 1.2s ease-in-out forwards; }
 .toy-fx-yarn { animation: toyYarn 1.2s ease-in-out forwards; }
 .toy-fx-frisbee { animation: toyFly 1.2s ease-in-out forwards; }
+/* v0.7 新玩具：拔河绳 / 小风筝 */
+.toy-fx-rope { animation: ropeTug 1.2s ease-in-out forwards; }
+.toy-fx-kite { animation: kiteFly 1.25s ease-in-out forwards; }
+@keyframes ropeTug {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-26px, -6px) rotate(-14deg); }
+  45% { transform: translate(26px, -4px) rotate(12deg); }
+  70% { transform: translate(-18px, -6px) rotate(-10deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes kiteFly {
+  0% { transform: translate(-40px, 30px) rotate(-12deg) scale(0.7); opacity: 0.6; }
+  30% { transform: translate(10px, -100px) rotate(8deg) scale(1.05); opacity: 1; }
+  60% { transform: translate(60px, -130px) rotate(-6deg) scale(1); }
+  100% { transform: translate(90px, -90px) rotate(10deg) scale(0.85); opacity: 0; }
+}
 @keyframes toyRoll {
   0% { transform: translate(0, 0) rotate(0deg); }
   30% { transform: translate(86px, -38px) rotate(220deg); }
