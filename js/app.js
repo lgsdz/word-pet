@@ -1,10 +1,12 @@
 /* ============================================================
-   单词小狗 word-pet · v0.6
+   单词小狗 word-pet · v0.6.1
    玩法：背单词 → 赚骨头 → 喂宠物 → 商店买衣服/装饰/玩具 → 升级
    v0.4：人教版 PEP 3-6 词库 + 音标；多宠物（小狗/小猫/小兔，一次陪一只）
    v0.5：答对时把答题页背景换成这个单词的图片（emoji 图形 / 维基首图）
    v0.6：宠物生病（吃太多=积食 / 太饿=饿晕 / 太兴奋=嗨过头 / 太难过=闷闷病），
          背对单词攒疗程换特效药；拖 24 小时变重症，还要打针
+   v0.6.1：太兴奋改为「隐藏兴奋热度」过程：心情溢出 100 的部分累积成热度，
+         先脸红→再冒汗，热度满了才会「嗨过头」生病（不是心情到 100 就立刻病）
    数值与规则见 docs/01_产品方案.md、docs/02_数值设计.md
    ============================================================ */
 (function () {
@@ -59,11 +61,15 @@
     // v0.6 新增：宠物生病
     SICK_STUFFED_FULLNESS: 90,                  // 吃太多：饱食度 ≥90 还喂 → 积食病
     SICK_SAD_MOOD: 15,                          // 太难过：心情 ≤15 → 闷闷病
-    SICK_EXCITED_MOOD: 95,                      // 太兴奋：心情 ≥95 还摸摸/玩 → 嗨过头
     SICK_SEVERE_HOURS: 24,                      // 病拖过 24 小时没好 → 转重症（还要打针）
     CURE_WORDS_MEDICINE: 20,                    // 轻症/重症：答对 20 个单词 → 医生给特效药 💊
     CURE_WORDS_INJECTION: 30,                   // 重症：答对 30 个单词 → 才能打针 💉
-    CURE_MOOD_GAIN: 10                          // 痊愈后心情 +10
+    CURE_MOOD_GAIN: 10,                         // 痊愈后心情 +10
+    // v0.6.1：太兴奋 = 隐藏的「兴奋热度」过程（不是心情到 100 就立刻生病）
+    EXCITE_HEAT_MAX: 100,                       // 隐藏热度满 100 → 嗨过头（生病），清 0
+    EXCITE_HEAT_WARM: 30,                       // 热度 ≥30：脸红（冒小汗珠）
+    EXCITE_HEAT_HOT: 60,                        // 热度 ≥60：脸红 + 冒汗
+    EXCITE_HEAT_COOL_PER_HOUR: 10               // 不继续摸/玩时，热度每小时 -10
   };
 
   var WORDS = window.WORD_LIST || [];
@@ -98,7 +104,7 @@
       name: '嗨过头', icon: '🥴', cause: '太兴奋了',
       bubble: '玩得太嗨啦…脑袋嗡嗡的 🥴',
       severeBubble: '开心过头停不下来了…病得更厉害了 🥴💉',
-      tip: '心情已经满满的时候，让它休息一下，别一直玩。'
+      tip: '心情满满还一直摸、一直玩，小狗会脸红冒汗、越来越热；冒汗了就让它歇一歇。'
     },
     sad: {
       name: '闷闷病', icon: '🤧', cause: '太难过',
@@ -106,6 +112,12 @@
       severeBubble: '心里更难受了…病得更厉害了 🤧💉',
       tip: '心情很低的时候多陪陪它，摸摸头、玩一玩就会好起来。'
     }
+  };
+
+  // v0.6.1：兴奋热度阶段的气泡（隐藏热度 ≥30 脸红 / ≥60 冒汗）
+  var HEAT_BUBBLE = {
+    warm: '脸好烫呀…玩得有点热啦 😳',
+    hot: '热得冒汗啦…先歇一歇吧 😅'
   };
 
   // ---------- 宠物种类（v0.4：多宠物；id 同时作为宠物唯一键） ----------
@@ -264,7 +276,7 @@
     return {
       id: id, species: id, name: sp.defaultName,
       fullness: CFG.START_FULLNESS, mood: CFG.MOOD_START,
-      xp: 0, level: 1, outfit: 'none', illness: null
+      xp: 0, level: 1, outfit: 'none', illness: null, heat: 0
     };
   }
 
@@ -286,7 +298,7 @@
 
   function defaultState() {
     return {
-      version: 5,
+      version: 6,
       bones: CFG.START_BONES,
       lastTick: Date.now(),
       grade: 'all',
@@ -318,11 +330,17 @@
     };
   }
 
+  // v0.6.1：兴奋热度校验（0..100，保留 1 位小数；非法值当 0）
+  function clampExciteHeat(v) {
+    if (typeof v !== 'number' || !isFinite(v) || v <= 0) return 0;
+    return Math.min(CFG.EXCITE_HEAT_MAX, Math.round(v * 10) / 10);
+  }
+
   var state = defaultState();
 
   function normalizeState(s) {
     var d = defaultState();
-    s.version = 5;
+    s.version = 6;
     if (typeof s.bones !== 'number') s.bones = d.bones;
     if (typeof s.lastTick !== 'number') s.lastTick = d.lastTick;
     if (!s.wordMeta || typeof s.wordMeta !== 'object') s.wordMeta = {};
@@ -364,6 +382,7 @@
         if (typeof p.level === 'number' && p.level >= 1) q.level = Math.floor(p.level);
         if (typeof p.outfit === 'string') q.outfit = p.outfit;
         q.illness = normalizeIllness(p.illness);
+        q.heat = clampExciteHeat(p.heat);
         q.fullness = Math.max(0, Math.min(CFG.FULLNESS_MAX, q.fullness));
         q.mood = Math.max(0, Math.min(CFG.MOOD_MAX, q.mood));
         pets.push(q);
@@ -439,7 +458,7 @@
       var raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.version >= 2 && s.version <= 5) return normalizeState(s);
+        if (s && s.version >= 2 && s.version <= 6) return normalizeState(s);
         if (s && s.version === 1) return normalizeState(migrateV1(s));
       }
     } catch (e) { /* 存档损坏：回到初始状态 */ }
@@ -456,6 +475,7 @@
     if (!p || p.illness || !ILLNESSES[type]) return;
     var ill = ILLNESSES[type];
     p.illness = { type: type, since: Date.now(), severe: false, progress: 0, medTaken: false, injected: false };
+    p.heat = 0; // v0.6.1：生病后兴奋热度清零
     state.stats.illnesses = (state.stats.illnesses || 0) + 1;
     bubbleSession = null;
     renderedSig = null;
@@ -493,6 +513,39 @@
     });
   }
 
+  // ---------- v0.6.1 兴奋热度（「嗨过头」的过程） ----------
+  // 隐藏热度 0..100：心情已经 100 还继续摸摸/玩时，溢出的开心值变成热度；
+  // ≥30 脸红、≥60 冒汗，满 100 才会「嗨过头」生病并清零。
+  function heatStage(p) {
+    var h = (p && p.heat) || 0;
+    if (h >= CFG.EXCITE_HEAT_HOT) return 2;
+    if (h >= CFG.EXCITE_HEAT_WARM) return 1;
+    return 0;
+  }
+
+  function heatUp(p, overflow) {
+    var res = { sick: false, stageUp: 0 };
+    if (!p || p.illness) return res;
+    var add = Math.max(0, overflow || 0);
+    if (add <= 0) return res;
+    var before = heatStage(p);
+    p.heat = Math.min(CFG.EXCITE_HEAT_MAX, Math.round(((p.heat || 0) + add) * 10) / 10);
+    if (p.heat >= CFG.EXCITE_HEAT_MAX) {
+      p.heat = 0;
+      res.sick = true;
+      return res;
+    }
+    var after = heatStage(p);
+    if (after > before) res.stageUp = after;
+    return res;
+  }
+
+  function showHeatToast(p, stage) {
+    var name = p.name || speciesOf(p).defaultName;
+    if (stage >= 2) showToast('🥵 ' + name + '热得冒汗了！再玩就要「太兴奋」生病啦，让它歇一歇吧');
+    else showToast('😳 ' + name + '玩得脸红啦…有点热，差不多该歇一歇了');
+  }
+
   function tick() {
     var now = Date.now();
     var hours = (now - state.lastTick) / 3600000;
@@ -503,12 +556,15 @@
         p.fullness = Math.max(0, p.fullness - hours * CFG.DECAY_PER_HOUR);
         p.mood = Math.max(0, p.mood - hours * CFG.MOOD_DECAY_PER_HOUR);
       }
+      // v0.6.1：不继续摸/玩时，兴奋热度自然退下去（生病躺着也会退）
+      if (p.heat) p.heat = Math.max(0, Math.round((p.heat - hours * CFG.EXCITE_HEAT_COOL_PER_HOUR) * 10) / 10);
     }
     state.lastTick = now;
     if (p.fullness > CFG.FULLNESS_MAX) p.fullness = CFG.FULLNESS_MAX;
     if (p.fullness < 0) p.fullness = 0;
     if (p.mood > CFG.MOOD_MAX) p.mood = CFG.MOOD_MAX;
     if (p.mood < 0) p.mood = 0;
+    p.heat = clampExciteHeat(p.heat);
     if (!state.settings.pureMode) {
       checkSicknessTriggers(p, now);
       checkSeverity(now);
@@ -845,6 +901,22 @@
       if (p.illness.severe) front += '<text class="sick-mark" x="172" y="58" font-size="20">💉</text>';
     }
 
+    // v0.6.1 兴奋热度：脸红（在头里，跟着身体一起动）+ 冒汗（飘在外面）
+    var hs = (mood !== 'sick') ? heatStage(p) : 0;
+    var heatBlush = '';
+    if (hs >= 1) {
+      heatBlush = '<ellipse class="heat-blush" cx="82" cy="118" rx="14" ry="9" fill="#FF5A5A" opacity="' + (hs >= 2 ? '0.72' : '0.5') + '"/>' +
+                  '<ellipse class="heat-blush" cx="158" cy="118" rx="14" ry="9" fill="#FF5A5A" opacity="' + (hs >= 2 ? '0.72' : '0.5') + '"/>';
+    }
+    // v0.6.1 兴奋热度：冒汗珠（≥30 冒一颗，≥60 冒三颗）
+    if (hs >= 1) {
+      front += '<path class="heat-drop" d="M 164 62 q 6.5 9 0 13 q -6.5 -4 0 -13" fill="#7EC8E3"/>';
+      if (hs >= 2) {
+        front += '<path class="heat-drop d2" d="M 42 86 q 5.5 8 0 11 q -5.5 -3 0 -11" fill="#7EC8E3"/>' +
+                 '<path class="heat-drop d3" d="M 142 48 q 5 7.5 0 10.5 q -5 -3 0 -10.5" fill="#7EC8E3"/>';
+      }
+    }
+
     // 猫咪胡须
     var face = '';
     if (species === 'cat') {
@@ -867,6 +939,7 @@
         neck +
         '<ellipse cx="82" cy="118" rx="10" ry="6" fill="#FFB3B3" opacity="0.75"/>' +
         '<ellipse cx="158" cy="118" rx="10" ry="6" fill="#FFB3B3" opacity="0.75"/>' +
+        heatBlush +
         '<g class="eyes">' + eyesSVG(mood) + '</g>' +
         face +
         '<ellipse cx="120" cy="' + sp.noseY + '" rx="' + sp.noseRx + '" ry="' + sp.noseRy + '" fill="' + sp.nose + '"/>' +
@@ -981,6 +1054,11 @@
     if (p.illness && m === 'sick' && !(bubbleSession && Date.now() < bubbleSession.until)) {
       $('bubble').textContent = p.illness.severe ? ILLNESSES[p.illness.type].severeBubble : ILLNESSES[p.illness.type].bubble;
     }
+    // v0.6.1：兴奋热度阶段（脸红 / 冒汗）—— 隐藏数值，只通过表情和气泡表现出来
+    var hStage = (!p.illness && m !== 'away') ? heatStage(p) : 0;
+    if (hStage && !(bubbleSession && Date.now() < bubbleSession.until)) {
+      $('bubble').textContent = HEAT_BUBBLE[hStage === 2 ? 'hot' : 'warm'];
+    }
     $('fullness-num').textContent = f + ' / 100';
     $('fullness-fill').style.width = f + '%';
     $('fullness-bar').classList.toggle('low', f > 0 && f < 30);
@@ -991,12 +1069,14 @@
     $('mood-bar').classList.toggle('away', m === 'away');
 
     var illSig = p.illness ? (p.illness.type + (p.illness.severe ? 'S' : '')) : '';
-    var sig = m + '|' + species + '|' + p.level + '|' + p.outfit + '|' + illSig + '|' + state.owned.join(',');
+    var sig = m + '|' + species + '|' + p.level + '|' + p.outfit + '|' + illSig + '|h' + hStage + '|' + state.owned.join(',');
     if (renderedSig !== sig) {
       $('pet-stage').innerHTML = (m === 'away') ? awaySVG() : petSVG(m);
       renderedSig = sig;
     }
     $('pet-stage').classList.toggle('sick', m === 'sick');
+    $('pet-stage').classList.toggle('heat-warm', hStage === 1);
+    $('pet-stage').classList.toggle('heat-hot', hStage === 2);
     renderSickBanner(p, m);
     renderToyBar(m);
     renderPetSwitch();
@@ -2053,19 +2133,22 @@
       showToast(sp.noun + '生病了，没力气蹭你了～去背单词换特效药吧');
       return;
     }
-    var wasExcited = Math.round(p.mood) >= CFG.SICK_EXCITED_MOOD;
+    var beforeMood = p.mood;
     p.mood = clampMood(p.mood + CFG.PET_MOOD_GAIN);
+    var overflow = Math.max(0, beforeMood + CFG.PET_MOOD_GAIN - CFG.MOOD_MAX);
+    var heatRes = heatUp(p, overflow);
     state.stats.pets = (state.stats.pets || 0) + 1;
     ensureDaily().pets++;
     saveState();
     checkAchievements();
-    if (wasExcited) {
-      // v0.6：心情已经 ≥95 还继续摸摸 → 太兴奋，嗨过头
+    if (heatRes.sick) {
+      // v0.6.1：隐藏兴奋热度满 100 → 太兴奋，嗨过头
       bubbleSession = null;
       triggerSickness(p, 'excited');
       renderHome();
       return;
     }
+    if (heatRes.stageUp) showHeatToast(p, heatRes.stageUp);
     SND.pet();
 
     var lines = sp.lines;
@@ -2110,21 +2193,24 @@
     if (now - lastPlayAt < 900) return;
     lastPlayAt = now;
 
-    var wasExcited = Math.round(p.mood) >= CFG.SICK_EXCITED_MOOD;
+    var beforeMood = p.mood;
     p.mood = clampMood(p.mood + CFG.PLAY_MOOD_GAIN);
     p.fullness = Math.max(0, p.fullness - CFG.PLAY_FULLNESS_COST);
+    var overflow = Math.max(0, beforeMood + CFG.PLAY_MOOD_GAIN - CFG.MOOD_MAX);
+    var heatRes = heatUp(p, overflow);
     state.stats.plays = (state.stats.plays || 0) + 1;
     ensureDaily().plays++;
     saveState();
     checkAchievements();
-    if (wasExcited) {
-      // v0.6：心情已经 ≥95 还继续玩 → 太兴奋，嗨过头
+    if (heatRes.sick) {
+      // v0.6.1：隐藏兴奋热度满 100 → 太兴奋，嗨过头
       bubbleSession = null;
       triggerSickness(p, 'excited');
       renderHome();
       setTimeout(renderHome, 1400);
       return;
     }
+    if (heatRes.stageUp) showHeatToast(p, heatRes.stageUp);
     SND.play();
 
     var species = p.species || 'dog';

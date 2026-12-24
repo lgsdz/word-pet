@@ -1294,3 +1294,32 @@ button { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .pet-svg.mood-sick .pet-bob, .sick-mark { animation: none !important; }
 }
+
+/* ============================================================
+   v0.6.1 兴奋热度：脸红 / 冒汗（隐藏热度 ≥30 / ≥60 才出现）
+   ============================================================ */
+.pet-stage.heat-warm .pet-svg .heat-blush { animation: heatBlushWarm 1.8s ease-in-out infinite; }
+.pet-stage.heat-hot .pet-svg .heat-blush { animation: heatBlushHot 1.1s ease-in-out infinite; }
+@keyframes heatBlushWarm {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.62; }
+}
+@keyframes heatBlushHot {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 0.86; }
+}
+.pet-stage.heat-hot .pet-svg { filter: saturate(1.12); }
+.pet-svg .heat-drop {
+  transform-box: fill-box; transform-origin: center;
+  animation: heatDrip 1.3s ease-in infinite;
+}
+.pet-svg .heat-drop.d2 { animation-delay: 0.45s; }
+.pet-svg .heat-drop.d3 { animation-delay: 0.85s; }
+@keyframes heatDrip {
+  0% { transform: translateY(-3px) scale(0.9); opacity: 0; }
+  25% { opacity: 0.95; }
+  100% { transform: translateY(12px) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-svg .heat-blush, .pet-svg .heat-drop { animation: none !important; }
+}
