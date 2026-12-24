@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#FFF7E8">
   <title>单词小狗</title>
-  <link rel="stylesheet" href="css/style.css?v=0.7.1">
+  <link rel="stylesheet" href="css/style.css?v=0.7.2">
 </head>
 <body>
 <div id="app">
@@ -44,6 +44,14 @@
         <span id="sick-go" class="sick-go">🏥 看医生</span>
       </button>
 
+      <!-- v0.7.2 护理提示条：玩太嗨 / 口渴 / 困了 时出现，快捷按钮直接照顾 -->
+      <div id="care-banner" class="care-banner" hidden>
+        <span id="care-ico" class="care-ico">💧</span>
+        <span id="care-text" class="care-text">豆豆口渴了，给它喝点水吧</span>
+        <button id="care-drink" class="care-chip" type="button">💧 喝水</button>
+        <button id="care-rest" class="care-chip" type="button">😴 休息</button>
+      </div>
+
       <div id="toy-bar" class="toy-bar" aria-label="陪宠物玩"></div>
 
       <button id="quest-strip" class="quest-strip" type="button">
@@ -52,10 +60,19 @@
         <span class="qs-arrow">›</span>
       </button>
 
-      <div class="stat-pair">
+      <!-- v0.7.2：四条状态——饱食 / 水分 / 精力 / 心情 -->
+      <div class="stat-grid">
         <div class="stat-col">
           <div class="stat-head"><span>🍖 饱食度</span><span id="fullness-num">70 / 100</span></div>
           <div id="fullness-bar" class="bar"><i id="fullness-fill" style="width:70%"></i></div>
+        </div>
+        <div class="stat-col">
+          <div class="stat-head"><span>💧 水分</span><span id="hydration-num">80 / 100</span></div>
+          <div id="hydration-bar" class="bar water"><i id="hydration-fill" style="width:80%"></i></div>
+        </div>
+        <div class="stat-col">
+          <div class="stat-head"><span>⚡ 精力</span><span id="energy-num">100 / 100</span></div>
+          <div id="energy-bar" class="bar energy"><i id="energy-fill" style="width:100%"></i></div>
         </div>
         <div class="stat-col">
           <div class="stat-head"><span>💖 心情</span><span id="mood-num">75 / 100</span></div>
@@ -65,7 +82,11 @@
 
       <div class="actions">
         <button id="btn-study" class="btn btn-primary btn-block" type="button">📖 开始背单词</button>
-        <button id="btn-feed" class="btn btn-secondary btn-block" type="button">🍖 喂小狗（-10 🦴）</button>
+        <div class="care-bar">
+          <button id="btn-feed" class="care-btn care-feed" type="button">🍖 喂（-10 🦴）</button>
+          <button id="btn-drink" class="care-btn care-drink" type="button">💧 喝水</button>
+          <button id="btn-rest" class="care-btn care-rest" type="button">😴 休息</button>
+        </div>
       </div>
     </div>
 
@@ -276,7 +297,7 @@
       <div id="tut-icon" class="tut-icon">🐶</div>
       <div id="tut-title" class="tut-title">这是你的小狗</div>
       <div id="tut-text" class="tut-text">它会陪你一起背单词。</div>
-      <div id="tut-dots" class="tut-dots"><i></i><i></i><i></i><i></i></div>
+      <div id="tut-dots" class="tut-dots"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="tut-actions">
         <button id="tut-skip" class="btn btn-ghost btn-block" type="button">跳过</button>
         <button id="tut-next" class="btn btn-primary btn-block" type="button">下一步</button>
@@ -287,7 +308,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="js/words.js?v=0.7.1"></script>
-<script src="js/app.js?v=0.7.1"></script>
+<script src="js/words.js?v=0.7.2"></script>
+<script src="js/app.js?v=0.7.2"></script>
 </body>
 </html>

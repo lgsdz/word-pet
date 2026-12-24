@@ -75,8 +75,28 @@
     // v0.6.1：太兴奋 = 隐藏的「兴奋热度」过程（不是心情到 100 就立刻生病）
     EXCITE_HEAT_MAX: 100,                       // 隐藏热度满 100 → 嗨过头（生病），清 0
     EXCITE_HEAT_WARM: 30,                       // 热度 ≥30：脸红（冒小汗珠）
-    EXCITE_HEAT_HOT: 60,                        // 热度 ≥60：脸红 + 冒汗
-    EXCITE_HEAT_COOL_PER_HOUR: 10               // 不继续摸/玩时，热度每小时 -10
+    EXCITE_HEAT_HOT: 60,                       // 热度 ≥60：脸红 + 冒汗
+    EXCITE_HEAT_COOL_PER_HOUR: 10,              // 不继续摸/玩时，热度每小时 -10
+    // v0.7.2 照护试验版：喝水 + 休息（docs/14 需求模型 2.0 的第一小步）
+    NEED_MAX: 100,
+    NEED_WARN: 30,                              // 水分 / 精力 <30 告急（气泡 + 护理条 + 按钮脉冲）
+    HYDRATION_START: 80,                        // 水分初始
+    HYDRATION_DECAY_PER_HOUR: 2,                // 水分每小时 -2
+    DRINK_GAIN: 30,                             // 喝水 +30 水分
+    DRINK_HEAT_COOL: 12,                        // 喝水 -12 兴奋热度
+    DRINK_CD_MS: 20000,                         // 喝水冷却 20s
+    ENERGY_START: 100,                          // 精力初始
+    ENERGY_DECAY_PER_HOUR: 1.5,                 // 精力每小时 -1.5
+    REST_GAIN: 45,                              // 休息 +45 精力
+    REST_HEAT_COOL: 30,                         // 休息 -30 兴奋热度
+    REST_CD_MS: 45000,                          // 休息冷却 45s
+    REST_NAP_MS: 4000,                          // 小睡时长 4s
+    PLAY_ENERGY_COST: 10,                       // 玩玩具耗精力 10
+    PLAY_WATER_COST: 4,                         // 玩玩具耗水分 4
+    PLAY_MIN_ENERGY: 10,                        // 精力 <10 不能玩
+    PLAY_MIN_WATER: 20,                         // 水分 <20 不能玩
+    OFFLINE_FLOOR_HOURS: 6,                     // 单次间隔 >6h 视为离线
+    OFFLINE_FLOOR_VALUE: 25                     // 离线时水分/精力最多降到 25（不因几天没来而生病）
   };
 
   var WORDS = window.WORD_LIST || [];
@@ -91,6 +111,11 @@
     sad: '有点无聊…陪我玩一会儿嘛',
     hungry: '肚子咕咕叫…想吃好吃的 🦴',
     away: '我去小伙伴家玩啦，背完一轮单词我就回来～'
+  };
+  // v0.7.2：需求告急气泡（水分 <30 / 精力 <30）
+  var NEED_BUBBLE = {
+    thirst: '好渴呀…想喝水 💧',
+    tired: '哈欠…眼皮好重 😪'
   };
 
   // ---------- 生病（v0.6）：4 种病，各有起因/气泡/小贴士 ----------
@@ -286,8 +311,9 @@
   var TUTORIAL_STEPS = [
     { icon: '🐶', title: '这是你的小狗', text: '它叫豆豆，会陪你一起背单词。\n学会单词、连续打卡还能领养更多小伙伴哦～' },
     { icon: '📖', title: '背单词赚骨头', text: '每轮 5 题，答对一题得 2 根骨头 🦴\n一轮全对还能再多拿 2 根！' },
-    { icon: '🍖', title: '用骨头喂小狗', text: '点「喂小狗」花 10 根骨头，\n它就会开心起来。' },
-    { icon: '🎾', title: '陪它玩一玩', text: '点宠物摸摸它，或者点下面的小皮球，\n陪它玩心情会变好哦！' }
+    { icon: '🍖', title: '用骨头喂小狗', text: '点「🍖 喂」花 10 根骨头，\n它就会开心起来。' },
+    { icon: '🎾', title: '陪它玩一玩', text: '点宠物摸摸它，或者点下面的小皮球，\n陪它玩心情会变好哦！' },
+    { icon: '💧', title: '照顾它的小身体', text: '玩太嗨脸红了？点「💧 喝水」或「😴 休息」\n给它降降温、歇一歇吧～' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -322,7 +348,8 @@
     return {
       id: id, species: id, name: sp.defaultName,
       fullness: CFG.START_FULLNESS, mood: CFG.MOOD_START,
-      xp: 0, level: 1, outfit: 'none', illness: null, heat: 0
+      xp: 0, level: 1, outfit: 'none', illness: null, heat: 0,
+      hydration: CFG.HYDRATION_START, energy: CFG.ENERGY_START
     };
   }
 
@@ -344,7 +371,7 @@
 
   function defaultState() {
     return {
-      version: 6,
+      version: 7,
       bones: CFG.START_BONES,
       lastTick: Date.now(),
       grade: 'all',
@@ -356,7 +383,7 @@
       activePet: 'dog',
       history: {},
       achievements: {},
-      stats: { totalCorrect: 0, rounds: 0, perfects: 0, feeds: 0, purchased: 0, spellCorrect: 0, pets: 0, plays: 0, illnesses: 0, cured: 0 },
+      stats: { totalCorrect: 0, rounds: 0, perfects: 0, feeds: 0, purchased: 0, spellCorrect: 0, pets: 0, plays: 0, illnesses: 0, cured: 0, drinks: 0, rests: 0 },
       tutorialDone: false,
       notifiedUnlock: {},
       settings: { sound: true, pureMode: false }
@@ -386,7 +413,7 @@
 
   function normalizeState(s) {
     var d = defaultState();
-    s.version = 6;
+    s.version = 7;
     if (typeof s.bones !== 'number') s.bones = d.bones;
     if (typeof s.lastTick !== 'number') s.lastTick = d.lastTick;
     if (!s.wordMeta || typeof s.wordMeta !== 'object') s.wordMeta = {};
@@ -402,7 +429,7 @@
     if (!s.history || typeof s.history !== 'object') s.history = {};
     if (!s.achievements || typeof s.achievements !== 'object') s.achievements = {};
     if (!s.stats || typeof s.stats !== 'object') s.stats = d.stats;
-    ['totalCorrect', 'rounds', 'perfects', 'feeds', 'purchased', 'spellCorrect', 'pets', 'plays', 'illnesses', 'cured'].forEach(function (k) {
+    ['totalCorrect', 'rounds', 'perfects', 'feeds', 'purchased', 'spellCorrect', 'pets', 'plays', 'illnesses', 'cured', 'drinks', 'rests'].forEach(function (k) {
       if (typeof s.stats[k] !== 'number') s.stats[k] = 0;
     });
     if (!s.notifiedUnlock || typeof s.notifiedUnlock !== 'object') s.notifiedUnlock = {};
@@ -429,6 +456,9 @@
         if (typeof p.outfit === 'string') q.outfit = p.outfit;
         q.illness = normalizeIllness(p.illness);
         q.heat = clampExciteHeat(p.heat);
+        // v0.7.2：水分 / 精力（旧档缺字段用默认值）
+        q.hydration = clampNeed(typeof p.hydration === 'number' ? p.hydration : CFG.HYDRATION_START, CFG.HYDRATION_START);
+        q.energy = clampNeed(typeof p.energy === 'number' ? p.energy : CFG.ENERGY_START, CFG.ENERGY_START);
         q.fullness = Math.max(0, Math.min(CFG.FULLNESS_MAX, q.fullness));
         q.mood = Math.max(0, Math.min(CFG.MOOD_MAX, q.mood));
         pets.push(q);
@@ -499,12 +529,18 @@
     return st;
   }
 
+  // v0.7.2：水分 / 精力校验（0..100，保留 1 位小数；非法值用默认值）
+  function clampNeed(v, dflt) {
+    if (typeof v !== 'number' || !isFinite(v)) return dflt;
+    return Math.max(0, Math.min(CFG.NEED_MAX, Math.round(v * 10) / 10));
+  }
+
   function loadState() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.version >= 2 && s.version <= 6) return normalizeState(s);
+        if (s && s.version >= 2 && s.version <= 7) return normalizeState(s);
         if (s && s.version === 1) return normalizeState(migrateV1(s));
       }
     } catch (e) { /* 存档损坏：回到初始状态 */ }
@@ -592,6 +628,14 @@
     else showToast('😳 ' + name + '玩得脸红啦…有点热，差不多该歇一歇了');
   }
 
+  // v0.7.2：降温（喝水 / 休息 / 洗澡）——把热度往下压，返回实际降了多少
+  function coolHeat(p, n) {
+    if (!p || typeof p.heat !== 'number' || p.heat <= 0) return 0;
+    var before = p.heat;
+    p.heat = clampExciteHeat(p.heat - n);
+    return Math.round((before - p.heat) * 10) / 10;
+  }
+
   function tick() {
     var now = Date.now();
     var hours = (now - state.lastTick) / 3600000;
@@ -601,6 +645,10 @@
       if (!p.illness) {
         p.fullness = Math.max(0, p.fullness - hours * CFG.DECAY_PER_HOUR);
         p.mood = Math.max(0, p.mood - hours * CFG.MOOD_DECAY_PER_HOUR);
+        // v0.7.2：水分 / 精力衰减；单次间隔 >6h 视为离线，最多降到离线保护线 25
+        var floor = hours > CFG.OFFLINE_FLOOR_HOURS ? CFG.OFFLINE_FLOOR_VALUE : 0;
+        p.hydration = Math.max(floor, (typeof p.hydration === 'number' ? p.hydration : CFG.HYDRATION_START) - hours * CFG.HYDRATION_DECAY_PER_HOUR);
+        p.energy = Math.max(floor, (typeof p.energy === 'number' ? p.energy : CFG.ENERGY_START) - hours * CFG.ENERGY_DECAY_PER_HOUR);
       }
       // v0.6.1：不继续摸/玩时，兴奋热度自然退下去（生病躺着也会退）
       if (p.heat) p.heat = Math.max(0, Math.round((p.heat - hours * CFG.EXCITE_HEAT_COOL_PER_HOUR) * 10) / 10);
@@ -611,6 +659,8 @@
     if (p.mood > CFG.MOOD_MAX) p.mood = CFG.MOOD_MAX;
     if (p.mood < 0) p.mood = 0;
     p.heat = clampExciteHeat(p.heat);
+    p.hydration = clampNeed(p.hydration, CFG.HYDRATION_START);
+    p.energy = clampNeed(p.energy, CFG.ENERGY_START);
     if (!state.settings.pureMode) {
       checkSicknessTriggers(p, now);
       checkSeverity(now);
@@ -663,7 +713,7 @@
     var t = todayStr();
     if (!state.daily || state.daily.date !== t) {
       state.daily = {
-        date: t, rounds: 0, perfects: 0, feeds: 0, plays: 0, pets: 0,
+        date: t, rounds: 0, perfects: 0, feeds: 0, plays: 0, pets: 0, drinks: 0, rests: 0,
         correct: 0, total: 0, newWords: 0, bonesEarned: 0,
         claimed: { round: false, perfect: false, feed: false, play: false }
       };
@@ -674,6 +724,8 @@
     });
     if (typeof state.daily.plays !== 'number') state.daily.plays = 0;
     if (typeof state.daily.pets !== 'number') state.daily.pets = 0;
+    if (typeof state.daily.drinks !== 'number') state.daily.drinks = 0;
+    if (typeof state.daily.rests !== 'number') state.daily.rests = 0;
     return state.daily;
   }
 
@@ -773,7 +825,10 @@
     win: function () { playTone([[660, 0.1], [880, 0.1], [1100, 0.18]]); },
     buy: function () { playTone([[600, 0.08], [800, 0.08], [1000, 0.12]]); },
     sick: function () { playTone([[330, 0.16], [260, 0.18], [200, 0.24]]); },
-    inject: function () { playTone([[620, 0.07], [480, 0.09], [780, 0.18]]); }
+    inject: function () { playTone([[620, 0.07], [480, 0.09], [780, 0.18]]); },
+    // v0.7.2 照护：水滴声 / 小睡柔和两音
+    drink: function () { playTone([[640, 0.06], [520, 0.08], [640, 0.06]]); },
+    rest: function () { playTone([[440, 0.16], [392, 0.2]]); }
   };
 
   function canSpeak() {
@@ -1002,6 +1057,9 @@
     var m = currentMood();
     var f = Math.round(p.fullness);
     var md = Math.round(p.mood);
+    var h = Math.round(p.hydration);
+    var en = Math.round(p.energy);
+    var alerts = petAlerts(p);
 
     $('bubble').textContent = (bubbleSession && Date.now() < bubbleSession.until) ? bubbleSession.text : BUBBLE[m];
     if (p.illness && m === 'sick' && !(bubbleSession && Date.now() < bubbleSession.until)) {
@@ -1012,6 +1070,10 @@
     if (hStage && !(bubbleSession && Date.now() < bubbleSession.until)) {
       $('bubble').textContent = HEAT_BUBBLE[hStage === 2 ? 'hot' : 'warm'];
     }
+    // v0.7.2：没热也没病时，口渴 / 困了 的气泡优先于普通心情气泡
+    if (!hStage && !p.illness && m !== 'away' && alerts.length && !(bubbleSession && Date.now() < bubbleSession.until)) {
+      $('bubble').textContent = NEED_BUBBLE[alerts[0]];
+    }
     $('fullness-num').textContent = f + ' / 100';
     $('fullness-fill').style.width = f + '%';
     $('fullness-bar').classList.toggle('low', f > 0 && f < 30);
@@ -1020,6 +1082,15 @@
     $('mood-fill').style.width = md + '%';
     $('mood-bar').classList.toggle('low', m === 'sad');
     $('mood-bar').classList.toggle('away', m === 'away');
+    // v0.7.2：水分 / 精力
+    $('hydration-num').textContent = h + ' / 100';
+    $('hydration-fill').style.width = h + '%';
+    $('hydration-bar').classList.toggle('low', h > 0 && h < CFG.NEED_WARN);
+    $('hydration-bar').classList.toggle('away', m === 'away');
+    $('energy-num').textContent = en + ' / 100';
+    $('energy-fill').style.width = en + '%';
+    $('energy-bar').classList.toggle('low', en > 0 && en < CFG.NEED_WARN);
+    $('energy-bar').classList.toggle('away', m === 'away');
 
     var illSig = p.illness ? (p.illness.type + (p.illness.severe ? 'S' : '')) : '';
     var sig = m + '|' + species + '|' + p.level + '|' + p.outfit + '|' + illSig + '|h' + hStage + '|' + state.owned.join(',');
@@ -1030,7 +1101,9 @@
     $('pet-stage').classList.toggle('sick', m === 'sick');
     $('pet-stage').classList.toggle('heat-warm', hStage === 1);
     $('pet-stage').classList.toggle('heat-hot', hStage === 2);
+    $('pet-stage').classList.toggle('napping', isNapping());
     renderSickBanner(p, m);
+    renderCareBanner(p, m, hStage, alerts);
     renderToyBar(m);
     renderPetSwitch();
 
@@ -1056,25 +1129,56 @@
     } else if (p.illness) {
       feedBtn.hidden = false;
       feedBtn.disabled = true;
-      feedBtn.textContent = '🤒 生病了，没胃口';
+      feedBtn.textContent = '🤒 没胃口';
       studyBtn.textContent = '📖 背单词，给' + sp.noun + '换特效药';
     } else {
       feedBtn.hidden = false;
       studyBtn.textContent = '📖 开始背单词';
       if (f >= CFG.FEED_BLOCK_FULLNESS) {
         feedBtn.disabled = true;
-        feedBtn.textContent = '😋 吃得圆滚滚啦';
+        feedBtn.textContent = '😋 吃饱啦';
       } else if (f >= CFG.SICK_STUFFED_FULLNESS) {
         feedBtn.disabled = false;
-        feedBtn.textContent = '🍖 再喂会吃撑（-' + CFG.FEED_COST + ' 🦴）';
+        feedBtn.textContent = '🍖 再喂会吃撑';
       } else if (state.bones < CFG.FEED_COST) {
         feedBtn.disabled = false;
-        feedBtn.textContent = '🍖 喂' + sp.noun + '（还差 ' + (CFG.FEED_COST - state.bones) + ' 🦴）';
+        feedBtn.textContent = '🍖 喂（差 ' + (CFG.FEED_COST - state.bones) + ' 🦴）';
       } else {
         feedBtn.disabled = false;
-        feedBtn.textContent = '🍖 喂' + sp.noun + '（-' + CFG.FEED_COST + ' 🦴）';
+        feedBtn.textContent = '🍖 喂（-' + CFG.FEED_COST + ' 🦴）';
       }
     }
+    // v0.7.2：喝水 / 休息 按钮文字与告急脉冲
+    var drinkBtn = $('btn-drink');
+    var restBtn = $('btn-rest');
+    if (drinkBtn) {
+      drinkBtn.textContent = (h >= CFG.NEED_MAX && !p.illness) ? '💧 不渴' : '💧 喝水';
+      drinkBtn.classList.toggle('care-alert', m !== 'away' && !isNapping() && (h < CFG.NEED_WARN || hStage >= 1));
+    }
+    if (restBtn) {
+      restBtn.textContent = isNapping() ? '😴 睡觉中…' : '😴 休息';
+      restBtn.classList.toggle('care-alert', m !== 'away' && !isNapping() && (en < CFG.NEED_WARN || hStage >= 1));
+    }
+  }
+
+  // v0.7.2：护理提示条（玩太嗨 / 口渴 / 困了 时出现，快捷按钮直接照顾）
+  function renderCareBanner(p, m, hStage, alerts) {
+    var banner = $('care-banner');
+    if (!banner) return;
+    var show = !state.settings.pureMode && m !== 'away' && !p.illness;
+    var ico = '', text = '', showDrink = false, showRest = false;
+    if (show) {
+      if (hStage === 2) { ico = '🥵'; text = p.name + '热得冒汗啦！快让它喝口水、歇一会儿'; showDrink = showRest = true; }
+      else if (hStage === 1) { ico = '😳'; text = p.name + '玩得脸红啦，喝口水或歇一歇吧'; showDrink = showRest = true; }
+      else if (alerts.indexOf('thirst') !== -1) { ico = '💧'; text = p.name + '口渴了，给它喝点水吧'; showDrink = true; }
+      else if (alerts.indexOf('tired') !== -1) { ico = '😪'; text = p.name + '困了，让它休息一会儿吧'; showRest = true; }
+    }
+    if (!ico) { banner.hidden = true; return; }
+    banner.hidden = false;
+    $('care-ico').textContent = ico;
+    $('care-text').textContent = text;
+    $('care-drink').hidden = !showDrink;
+    $('care-rest').hidden = !showRest;
   }
 
   // v0.6：首页生病条（生病时显示；点一下进诊所）
@@ -2035,6 +2139,10 @@
   // ---------- v0.3 小狗互动：摸摸 / 玩玩具 / 舞台特效 ----------
   var lastPetAt = 0;
   var lastPlayAt = 0;
+  // v0.7.2 照护：喝水 / 休息 冷却与小睡计时
+  var lastDrinkAt = 0;
+  var lastRestAt = 0;
+  var napUntil = 0;
   var bubbleSession = null;
 
   function clampMood(v) { return Math.max(0, Math.min(CFG.MOOD_MAX, v)); }
@@ -2083,6 +2191,10 @@
     var m = currentMood();
     if (m === 'away') {
       showToast(sp.noun + '不在家，背一轮单词把它找回来吧～');
+      return;
+    }
+    if (isNapping()) {
+      showToast('嘘…' + sp.noun + '在睡觉呢');
       return;
     }
     if (p.illness) {
@@ -2146,6 +2258,19 @@
       showToast(sp.noun + '饿得没力气玩了，先喂点东西吧～');
       return;
     }
+    // v0.7.2 照护：小睡中 / 精力不足 / 口渴 不能玩
+    if (isNapping()) {
+      showToast('嘘…' + sp.noun + '在睡觉呢，等它睡醒再玩吧');
+      return;
+    }
+    if (Math.round(p.energy) < CFG.PLAY_MIN_ENERGY) {
+      showToast(sp.noun + '太累了玩不动，让它休息一会儿吧～');
+      return;
+    }
+    if (Math.round(p.hydration) < CFG.PLAY_MIN_WATER) {
+      showToast(sp.noun + '渴得没力气玩了，先喝点水吧～');
+      return;
+    }
     var now = Date.now();
     if (now - lastPlayAt < 900) return;
     lastPlayAt = now;
@@ -2153,6 +2278,8 @@
     var beforeMood = p.mood;
     p.mood = clampMood(p.mood + CFG.PLAY_MOOD_GAIN);
     p.fullness = Math.max(0, p.fullness - CFG.PLAY_FULLNESS_COST);
+    p.energy = Math.max(0, p.energy - CFG.PLAY_ENERGY_COST);
+    p.hydration = Math.max(0, p.hydration - CFG.PLAY_WATER_COST);
     var overflow = Math.max(0, beforeMood + CFG.PLAY_MOOD_GAIN - CFG.MOOD_MAX);
     var heatRes = heatUp(p, overflow);
     state.stats.plays = (state.stats.plays || 0) + 1;
@@ -2256,6 +2383,131 @@
   }
 
   // v0.7：toyFx 内已增加 rope / kite 两个专属分支（拔河绳 / 小风筝）
+
+  // ---------- v0.7.2 照护试验版：喝水 / 休息 ----------
+  function isNapping() { return Date.now() < napUntil; }
+
+  // 需求告急（水分 <30 / 精力 <30）；按优先级返回 ['thirst'] / ['tired'] / 两者
+  function petAlerts(p) {
+    var out = [];
+    if (!p || p.illness) return out;
+    if (Math.round(p.hydration) < CFG.NEED_WARN) out.push('thirst');
+    if (Math.round(p.energy) < CFG.NEED_WARN) out.push('tired');
+    return out;
+  }
+
+  // 喝水时的小水珠特效
+  function waterFx() {
+    var fx = $('stage-fx');
+    if (!fx) return;
+    for (var i = 0; i < 3; i++) {
+      var el = document.createElement('span');
+      el.className = 'fx-water';
+      el.textContent = '💧';
+      el.style.left = (44 + i * 7) + '%';
+      el.style.animationDelay = (i * 0.12) + 's';
+      fx.appendChild(el);
+      (function (e) {
+        setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 1200);
+      })(el);
+    }
+  }
+
+  function drinkWater() {
+    tick();
+    if (state.settings.pureMode) return;
+    var now = Date.now();
+    var p = curPet();
+    var sp = speciesOf(p);
+    var m = currentMood();
+    if (now - lastDrinkAt < CFG.DRINK_CD_MS) {
+      showToast('刚喝过水，慢一点点～');
+      return;
+    }
+    if (m === 'away') {
+      showToast(sp.noun + '不在家，背一轮单词把它找回来吧～');
+      return;
+    }
+    if (isNapping()) {
+      showToast('嘘…' + p.name + '在睡觉呢，等它睡醒再喝吧');
+      return;
+    }
+    var beforeH = Math.round(p.hydration);
+    if (beforeH >= CFG.NEED_MAX && !p.illness) {
+      if (heatStage(p) >= 1) showToast('💧 ' + p.name + '喝不下啦，让它歇一歇吧～');
+      else showToast('💧 ' + p.name + '不渴啦～');
+      return;
+    }
+    lastDrinkAt = now;
+    p.hydration = clampNeed(p.hydration + CFG.DRINK_GAIN, CFG.HYDRATION_START);
+    var cooled = coolHeat(p, CFG.DRINK_HEAT_COOL);
+    state.stats.drinks = (state.stats.drinks || 0) + 1;
+    ensureDaily().drinks++;
+    saveState();
+    SND.drink();
+    var species = p.species || 'dog';
+    bubbleSession = {
+      until: now + 2200,
+      text: species === 'cat' ? '咕嘟咕嘟～好凉快，喵！' : (species === 'rabbit' ? '咕嘟咕嘟～好清爽呀！' : '咕嘟咕嘟～好凉快！')
+    };
+    waterFx();
+    floatStageText('+' + Math.max(0, Math.round(p.hydration) - beforeH) + ' 💧', 'water');
+    if (cooled > 0) showToast('💧 喝点水凉快多啦！');
+    renderedSig = null;
+    renderHome();
+    setTimeout(renderHome, 2100);
+  }
+
+  function restPet() {
+    tick();
+    if (state.settings.pureMode) return;
+    var now = Date.now();
+    var p = curPet();
+    var sp = speciesOf(p);
+    var m = currentMood();
+    if (isNapping()) {
+      showToast('嘘…' + p.name + '正在睡觉呢');
+      return;
+    }
+    if (now - lastRestAt < CFG.REST_CD_MS) {
+      showToast('刚歇过啦，一会儿再休息吧～');
+      return;
+    }
+    if (m === 'away') {
+      showToast(sp.noun + '不在家，背一轮单词把它找回来吧～');
+      return;
+    }
+    if (Math.round(p.energy) >= 90 && heatStage(p) === 0) {
+      showToast('😴 ' + p.name + '还不困呢，想玩吗？');
+      return;
+    }
+    lastRestAt = now;
+    napUntil = now + CFG.REST_NAP_MS;
+    bubbleSession = { until: napUntil, text: '呼…呼…💤' };
+    var stage = $('pet-stage');
+    if (stage) {
+      stage.classList.remove('jump', 'twirl', 'wiggle');
+      void stage.offsetWidth;
+      stage.classList.add('napping');
+    }
+    SND.rest();
+    renderHome();
+    setTimeout(function () {
+      if (Date.now() < napUntil - 50) return;
+      var p2 = curPet();
+      p2.energy = clampNeed(p2.energy + CFG.REST_GAIN, CFG.ENERGY_START);
+      var cooled = coolHeat(p2, CFG.REST_HEAT_COOL);
+      state.stats.rests = (state.stats.rests || 0) + 1;
+      ensureDaily().rests++;
+      saveState();
+      bubbleSession = { until: Date.now() + 1900, text: '呼…歇了一会儿，精神多啦！' };
+      showToast('😴 ' + p2.name + '歇了一会儿，精神多啦！' + (cooled > 0 ? '也不那么热了～' : ''));
+      floatStageText('+' + CFG.REST_GAIN + ' ⚡', 'heart');
+      renderedSig = null;
+      renderHome();
+      setTimeout(renderHome, 2000);
+    }, CFG.REST_NAP_MS);
+  }
 
   // ============================================================
   // 宠物 / 图鉴（v0.4：多宠物）
@@ -2882,6 +3134,11 @@
     $('btn-study').addEventListener('click', startRound);
     $('btn-study-pure').addEventListener('click', startRound);
     $('btn-feed').addEventListener('click', feed);
+    // v0.7.2 照护：喝水 / 休息（底部按钮 + 护理条快捷按钮）
+    $('btn-drink').addEventListener('click', drinkWater);
+    $('btn-rest').addEventListener('click', restPet);
+    $('care-drink').addEventListener('click', drinkWater);
+    $('care-rest').addEventListener('click', restPet);
     $('pet-stage').addEventListener('click', petClick);
     $('quest-strip').addEventListener('click', openQuests);
     $('sick-banner').addEventListener('click', openDoctor);
