@@ -1,6 +1,6 @@
 # 第三方开源与数据声明（THIRD_PARTY_NOTICES）
 
-`word-pet`（单词小狗）自身代码为原创；v0.4 / v0.5 / v0.7 引入/参考了以下第三方成果，按许可证登记。
+`word-pet`（单词小狗）自身代码为原创；v0.4 / v0.5 / v0.7 / v0.7.1 引入/参考了以下第三方成果，按许可证登记。
 
 ## 1. RealKai42/qwerty-learner（词表数据）
 
@@ -38,9 +38,18 @@
 - 许可证：逐张不同（Public domain 12、CC0 3、CC BY 9、CC BY-SA 35、FAL 1），完整记录见 [`pic_sources.json`](pic_sources.json)（每张含 `wiki_title` / `page_url` / `file` / `license` / `license_url` / `artist` / `credit`）。
 - 署名：已按 `pic_sources.json` 逐张保留作者署名、来源链接与许可声明；CC BY-SA 图片的衍生作品需以相同许可共享。
 
-## 6. 未使用但调研过的项目
+## 6. microsoft/fluentui-emoji（v0.7.1 宠物形象与服装：3D emoji 图形）
 
-- ts-fsrs（MIT）、Fluent Emoji Animated（MIT）、Petdex、krepagotchi-game（MIT）、couple-home（MIT）、petos、web-mascot 等：v0.4 / v0.5 均未引入代码或素材。
+- 仓库：https://github.com/microsoft/fluentui-emoji
+- 许可证：**MIT**（图形与代码均为 MIT，Copyright (c) Microsoft Corporation）
+- 用途：v0.7.1 起宠物形象与服装改用该项目的 3D PNG 素材（原图直接使用、未修改内容，仅在页面中缩放/叠加）：
+  - 宠物 5 个：`img/pets/dog.png`（`assets/Dog face/3D/dog_face_3d.png`）、`cat.png`（`Cat face`）、`rabbit.png`（`Rabbit face`）、`hamster.png`（`Hamster`）、`fox.png`（`Fox`），均 256×256。
+  - 服装 5 个：`outfit-bow.png`（`Ribbon`）、`outfit-hat.png`（`Top hat`）、`outfit-scarf.png`（`Scarf`）、`outfit-glasses.png`（`Sunglasses`）、`outfit-crown.png`（`Crown`），均 `3D/*.png`。
+- 署名：图形版权归 Microsoft Corporation（Fluent Emoji，MIT License）。本仓库保留本声明与下方 MIT 许可文本。
+
+## 7. 未使用但调研过的项目
+
+- ts-fsrs（MIT）、Fluent Emoji Animated（MIT 动画版，未用其 Lottie 动画）、Petdex、krepagotchi-game（MIT）、couple-home（MIT）、petos、web-mascot 等：v0.4 / v0.5 均未引入代码或素材。
 - 复习算法仍为本项目自写的间隔盒子；后续若接入 ts-fsrs，再在此登记。
 
 ## MIT 许可证要点

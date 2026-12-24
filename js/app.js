@@ -1,5 +1,5 @@
 /* ============================================================
-   单词小狗 word-pet · v0.7
+   单词小狗 word-pet · v0.7.1
    玩法：背单词 → 赚骨头 → 喂宠物 → 商店买衣服/装饰/玩具 → 升级
    v0.4：人教版 PEP 3-6 词库 + 音标；多宠物（小狗/小猫/小兔，一次陪一只）
    v0.5：答对时把答题页背景换成这个单词的图片（emoji 图形 / 维基首图）
@@ -7,9 +7,10 @@
          背对单词攒疗程换特效药；拖 24 小时变重症，还要打针
    v0.6.1：太兴奋改为「隐藏兴奋热度」过程：心情溢出 100 的部分累积成热度，
          先脸红→再冒汗，热度满了才会「嗨过头」生病（不是心情到 100 就立刻病）
-   v0.7：配图补全到 793/793（Twemoji + 自绘 SVG）；宠物全部重绘成 Q 版更可爱，
-         新增小仓鼠「球球」、小狐狸「橙橙」；新增玩具拔河绳🪢、小风筝🪁；
-         摸摸有随机反应（蹦跳 / 转圈 / 摇摆），新成就「宠物乐园」
+   v0.7：配图补全到 793/793（Twemoji + 自绘 SVG）；新增小仓鼠「球球」、小狐狸「橙橙」；
+         新增玩具拔河绳🪢、小风筝🪁；摸摸有随机反应（蹦跳 / 转圈 / 摇摆），新成就「宠物乐园」
+   v0.7.1：宠物形象改用 Microsoft Fluent Emoji 3D 免费素材（img/pets/*.png，MIT 许可），
+         服装也换成对应 3D 贴图；表情/病容/热度用滤镜与叠加层表现
    数值与规则见 docs/01_产品方案.md、docs/02_数值设计.md
    ============================================================ */
 (function () {
@@ -802,135 +803,44 @@
   }
 
   // ============================================================
-  // 宠物 SVG（v0.7：Q 版重绘——大头圆脸、大眼睛双高光、软腮红，表情 + 服装 + 装饰 + 等级造型）
-  // 坐标基准：头圆心 (120,100) r62；身椭圆 (120,174) rx56 ry44；脚 (90,212)/(150,212)
+  // 宠物形象（v0.7.1：改用 Microsoft Fluent Emoji 3D 免费素材，MIT 许可）
+  // 素材：web/img/pets/<species>.png（256×256；原图 x=16 y=12 宽 208 缩放 0.8125 铺进 240×240 画布）
+  // 服装：web/img/pets/outfit-<id>.png 叠加；表情/热度/病容用滤镜 + 叠加层表现
   // ============================================================
-  function eyesSVG(mood) {
-    if (mood === 'sick') {
-      return '<path d="M 86 90 L 106 98 L 86 106" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
-             '<path d="M 154 90 L 134 98 L 154 106" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
-             '<path d="M 84 80 Q 94 84 102 88" fill="none" stroke="#4A3423" stroke-width="3.5" stroke-linecap="round"/>' +
-             '<path d="M 156 80 Q 146 84 138 88" fill="none" stroke="#4A3423" stroke-width="3.5" stroke-linecap="round"/>';
-    }
-    if (mood === 'happy' || mood === 'excited') {
-      return '<path d="M 86 100 Q 98 84 110 100" fill="none" stroke="#4A3423" stroke-width="6" stroke-linecap="round"/>' +
-             '<path d="M 130 100 Q 142 84 154 100" fill="none" stroke="#4A3423" stroke-width="6" stroke-linecap="round"/>';
-    }
-    if (mood === 'hungry') {
-      return '<circle cx="98" cy="97" r="12" fill="#4A3423"/><circle cx="94" cy="92.5" r="4" fill="#fff"/><circle cx="102" cy="101" r="1.8" fill="#fff" opacity="0.8"/>' +
-             '<circle cx="142" cy="97" r="12" fill="#4A3423"/><circle cx="138" cy="92.5" r="4" fill="#fff"/><circle cx="146" cy="101" r="1.8" fill="#fff" opacity="0.8"/>' +
-             '<path d="M 84 81 Q 94 77 104 83" fill="none" stroke="#4A3423" stroke-width="4" stroke-linecap="round"/>' +
-             '<path d="M 136 83 Q 146 77 156 81" fill="none" stroke="#4A3423" stroke-width="4" stroke-linecap="round"/>' +
-             '<path d="M 110 109 q 7 9 0 13 q -7 -4 0 -13" fill="#7EC8E3"/>';
-    }
-    if (mood === 'sad') {
-      return '<circle cx="98" cy="98" r="9.5" fill="#4A3423"/><circle cx="94.8" cy="94" r="3.4" fill="#fff"/><circle cx="102" cy="102" r="1.6" fill="#fff" opacity="0.8"/>' +
-             '<circle cx="142" cy="98" r="9.5" fill="#4A3423"/><circle cx="138.8" cy="94" r="3.4" fill="#fff"/><circle cx="146" cy="102" r="1.6" fill="#fff" opacity="0.8"/>' +
-             '<path d="M 86 88 Q 98 81 110 86" fill="none" stroke="#4A3423" stroke-width="4" stroke-linecap="round"/>' +
-             '<path d="M 130 86 Q 142 81 154 88" fill="none" stroke="#4A3423" stroke-width="4" stroke-linecap="round"/>' +
-             '<path d="M 152 104 q 4 8 0 11 q -4 -3 0 -11" fill="#7EC8E3" opacity="0.9"/>';
-    }
-    return '<circle cx="98" cy="96" r="11" fill="#4A3423"/><circle cx="94" cy="91.5" r="4" fill="#fff"/><circle cx="102.5" cy="101" r="2" fill="#fff" opacity="0.85"/>' +
-           '<circle cx="142" cy="96" r="11" fill="#4A3423"/><circle cx="138" cy="91.5" r="4" fill="#fff"/><circle cx="146.5" cy="101" r="2" fill="#fff" opacity="0.85"/>';
-  }
-
-  function mouthSVG(mood, species) {
-    if (mood === 'sick') {
-      return '<path d="M 108 132 Q 114 125 120 132 Q 126 139 132 132" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round"/>' +
-             '<path d="M 152 108 q 4 8 0 11 q -4 -3 0 -11" fill="#7EC8E3" opacity="0.9"/>';
-    }
-    if (mood === 'happy' || mood === 'excited') {
-      return '<path d="M 102 119 Q 120 144 138 119 Z" fill="#8C4A3C"/>' +
-             '<path d="M 112 131 Q 120 143 128 131 Z" fill="#FF8A9A"/>';
-    }
-    if (mood === 'hungry') {
-      return '<path d="M 109 131 Q 120 121 131 131" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round"/>';
-    }
-    if (mood === 'sad') {
-      return '<path d="M 108 135 Q 120 122 132 135" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round"/>';
-    }
-    if (species === 'cat') {
-      return '<path d="M 105 122 Q 112 131 120 122 Q 128 131 135 122" fill="none" stroke="#4A3423" stroke-width="4.5" stroke-linecap="round"/>';
-    }
-    if (species === 'rabbit') {
-      return '<path d="M 110 123 Q 120 131 130 123" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round"/>';
-    }
-    if (species === 'hamster') {
-      return '<path d="M 111 124 Q 115.5 130 120 124 Q 124.5 130 129 124" fill="none" stroke="#4A3423" stroke-width="4.5" stroke-linecap="round"/>' +
-             '<rect x="115" y="128.5" width="4.5" height="6" rx="1.6" fill="#FFFFFF" stroke="#4A3423" stroke-width="1.2"/>' +
-             '<rect x="120.5" y="128.5" width="4.5" height="6" rx="1.6" fill="#FFFFFF" stroke="#4A3423" stroke-width="1.2"/>';
-    }
-    return '<path d="M 107 121 Q 120 133 133 121" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round"/>';
-  }
-
-  function tailSVG(species, sp) {
-    if (species === 'cat') {
-      return '<path class="tail" d="M 174 176 Q 228 176 222 118 Q 218 92 200 82" fill="none" stroke="' + sp.ear + '" stroke-width="12" stroke-linecap="round"/>';
-    }
-    if (species === 'rabbit') {
-      return '<circle class="tail" cx="182" cy="180" r="16" fill="#FFFFFF" stroke="#E8DDCF" stroke-width="2"/>' +
-             '<circle class="tail" cx="186" cy="176" r="5" fill="#F3EBE1"/>';
-    }
-    if (species === 'hamster') {
-      return '<circle class="tail" cx="178" cy="186" r="9" fill="' + sp.paw + '"/>';
-    }
-    if (species === 'fox') {
-      return '<g class="tail">' +
-               '<path d="M 174 178 Q 234 174 228 116 Q 224 88 200 78" fill="none" stroke="' + sp.body + '" stroke-width="26" stroke-linecap="round"/>' +
-               '<circle cx="202" cy="84" r="14" fill="#FFF6E8"/>' +
-             '</g>';
-    }
-    return '<path class="tail" d="M 174 172 Q 212 152 204 112" fill="none" stroke="' + sp.paw + '" stroke-width="16" stroke-linecap="round"/>';
-  }
-
-  function earsSVG(mood, species, sp) {
-    var up = (mood === 'happy' || mood === 'excited');
-    var droop = (mood === 'hungry' || mood === 'sad' || mood === 'sick');
-    if (species === 'cat') {
-      var ang = droop ? 18 : (up ? 0 : 5);
-      return '<g transform="rotate(-' + ang + ' 86 66)"><path d="M 58 86 L 64 18 Q 66 6 78 12 L 112 44 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="6" stroke-linejoin="round"/><path d="M 74 68 L 76 37 L 98 51 Z" fill="#FFB3B3"/></g>' +
-             '<g transform="rotate(' + ang + ' 154 66)"><path d="M 182 86 L 176 18 Q 174 6 162 12 L 128 44 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="6" stroke-linejoin="round"/><path d="M 166 68 L 164 37 L 142 51 Z" fill="#FFB3B3"/></g>';
-    }
-    if (species === 'rabbit') {
-      var rAng = droop ? 32 : (up ? 4 : 9);
-      var dy = droop ? 8 : 0;
-      return '<ellipse cx="84" cy="' + (48 + dy) + '" rx="16" ry="46" fill="' + sp.ear + '" stroke="#E8DDCF" stroke-width="1.5" transform="rotate(-' + rAng + ' 84 66)"/>' +
-             '<ellipse cx="84" cy="' + (50 + dy) + '" rx="8" ry="33" fill="' + sp.earInner + '" transform="rotate(-' + rAng + ' 84 66)"/>' +
-             '<ellipse cx="156" cy="' + (48 + dy) + '" rx="16" ry="46" fill="' + sp.ear + '" stroke="#E8DDCF" stroke-width="1.5" transform="rotate(' + rAng + ' 156 66)"/>' +
-             '<ellipse cx="156" cy="' + (50 + dy) + '" rx="8" ry="33" fill="' + sp.earInner + '" transform="rotate(' + rAng + ' 156 66)"/>';
-    }
-    if (species === 'hamster') {
-      var hAng = droop ? 16 : (up ? 0 : 4);
-      var hdy = droop ? 8 : 0;
-      return '<g transform="translate(0,' + hdy + ') rotate(-' + hAng + ' 74 58)"><circle cx="74" cy="58" r="23" fill="' + sp.ear + '"/><circle cx="74" cy="60" r="13" fill="' + sp.earInner + '" opacity="0.9"/></g>' +
-             '<g transform="translate(0,' + hdy + ') rotate(' + hAng + ' 166 58)"><circle cx="166" cy="58" r="23" fill="' + sp.ear + '"/><circle cx="166" cy="60" r="13" fill="' + sp.earInner + '" opacity="0.9"/></g>';
-    }
-    if (species === 'fox') {
-      var fAng = droop ? 20 : (up ? 0 : 6);
-      return '<g transform="rotate(-' + fAng + ' 88 68)"><path d="M 54 86 L 62 14 Q 64 6 72 10 L 114 44 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="6" stroke-linejoin="round"/>' +
-               '<path d="M 60 42 L 62 14 Q 64 6 72 10 L 88 22 Z" fill="#5C3A22"/>' +
-               '<path d="M 76 68 L 76 38 L 100 52 Z" fill="' + sp.earInner + '"/></g>' +
-             '<g transform="rotate(' + fAng + ' 152 68)"><path d="M 186 86 L 178 14 Q 176 6 168 10 L 126 44 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="6" stroke-linejoin="round"/>' +
-               '<path d="M 180 42 L 178 14 Q 176 6 168 10 L 152 22 Z" fill="#5C3A22"/>' +
-               '<path d="M 164 68 L 164 38 L 140 52 Z" fill="' + sp.earInner + '"/></g>';
-    }
-    // 小狗垂耳（更圆更软）
-    var rot = up ? 10 : (mood === 'hungry' ? 42 : (mood === 'sad' ? 50 : 22));
-    var cy = droop ? 100 : 94;
-    return '<g transform="rotate(-' + rot + ' 60 ' + cy + ')"><ellipse cx="60" cy="' + cy + '" rx="21" ry="40" fill="' + sp.ear + '"/><ellipse cx="62" cy="' + (cy + 3) + '" rx="10" ry="24" fill="' + sp.earInner + '" opacity="0.75"/></g>' +
-           '<g transform="rotate(' + rot + ' 180 ' + cy + ')"><ellipse cx="180" cy="' + cy + '" rx="21" ry="40" fill="' + sp.ear + '"/><ellipse cx="178" cy="' + (cy + 3) + '" rx="10" ry="24" fill="' + sp.earInner + '" opacity="0.75"/></g>';
-  }
+  var PET_IMG = {
+    dog: 'img/pets/dog.png',
+    cat: 'img/pets/cat.png',
+    rabbit: 'img/pets/rabbit.png',
+    hamster: 'img/pets/hamster.png',
+    fox: 'img/pets/fox.png'
+  };
+  var OUTFIT_IMG = {
+    bow: 'img/pets/outfit-bow.png',
+    hat: 'img/pets/outfit-hat.png',
+    scarf: 'img/pets/outfit-scarf.png',
+    glasses: 'img/pets/outfit-glasses.png',
+    crown: 'img/pets/outfit-crown.png'
+  };
+  // 各物种眼睛在 240 画布中的位置（按 256 原图暗色眼珠实测坐标换算）
+  var PET_EYES = {
+    dog:     { lx: 100, rx: 139, y: 100, cheekY: 136 },
+    cat:     { lx: 94,  rx: 145, y: 131, cheekY: 160 },
+    rabbit:  { lx: 101, rx: 139, y: 132, cheekY: 164 },
+    hamster: { lx: 93,  rx: 144, y: 139, cheekY: 168 },
+    fox:     { lx: 93,  rx: 145, y: 132, cheekY: 162 }
+  };
 
   function petSVG(mood) {
     var p = curPet();
-    var sp = speciesOf(p);
     var species = p.species || 'dog';
     var lv = p.level;
     var outfit = p.outfit;
+    var img = PET_IMG[species] || PET_IMG.dog;
+    var eye = PET_EYES[species] || PET_EYES.dog;
 
     // 等级造型：披风（Lv3+）
     var behind = '';
-    if (lv >= 3) behind += '<path d="M 72 142 Q 120 160 168 142 L 190 212 Q 120 236 50 212 Z" fill="#E0453F" opacity="0.9"/>';
+    if (lv >= 3) behind += '<path d="M 70 148 Q 120 172 170 148 L 192 212 Q 120 234 48 212 Z" fill="#E0453F" opacity="0.9"/>';
 
     // 房间装饰（已拥有的）
     var deco = '';
@@ -939,29 +849,35 @@
     if (state.owned.indexOf('star') !== -1) deco += '<text class="deco-float" x="12" y="76" font-size="26">⭐</text>';
     if (state.owned.indexOf('rainbow') !== -1) deco += '<text x="180" y="48" font-size="28">🌈</text>';
 
-    // 服装：头部
-    var outfitTop = '';
-    if (outfit === 'bow') outfitTop = '<path d="M 86 46 L 68 32 L 68 60 Z" fill="#FF7B9C"/><path d="M 86 46 L 104 32 L 104 60 Z" fill="#FF7B9C"/><circle cx="86" cy="46" r="7" fill="#FF5C85"/>';
-    else if (outfit === 'hat') outfitTop = '<rect x="99" y="12" width="42" height="36" rx="4" fill="#5B4B8A"/><rect x="80" y="42" width="80" height="10" rx="5" fill="#5B4B8A"/><rect x="99" y="32" width="42" height="8" fill="#FFD36B"/>';
-    else if (outfit === 'crown') outfitTop = '<path d="M 84 46 L 92 18 L 106 34 L 120 10 L 134 34 L 148 18 L 156 46 Z" fill="#FFD24A" stroke="#E0A73C" stroke-width="3" stroke-linejoin="round"/>';
-
-    // 项圈 / 围巾（v0.7 随新头型下移 8px，系在头与身子交界处）
-    var neck = '';
-    if (outfit === 'scarf') {
-      neck = '<path d="M 84 150 Q 120 172 156 150" fill="none" stroke="#E0453F" stroke-width="14" stroke-linecap="round"/>' +
-             '<path d="M 102 160 L 96 204 L 116 204 L 116 164 Z" fill="#E0453F"/>';
-    } else {
-      neck = '<path d="M 84 152 Q 120 174 156 152" fill="none" stroke="' + sp.collar + '" stroke-width="10" stroke-linecap="round"/>' +
-        (lv >= 2
-          ? '<path d="M 120 158 L 123.5 165 L 131 166 L 125.5 171.5 L 127 179 L 120 175.5 L 113 179 L 114.5 171.5 L 109 166 L 116.5 165 Z" fill="#FFD36B" stroke="#E0A73C" stroke-width="2" stroke-linejoin="round"/>'
-          : '<circle cx="120" cy="166" r="9" fill="#FFD36B" stroke="#E0A73C" stroke-width="3"/>');
-    }
-
-    // 眼镜
+    // 眼镜：按各物种实测眼位摆放（镜片带比瞳距略宽 15%）
     var glasses = '';
     if (outfit === 'glasses') {
-      glasses = '<g stroke="#3B2A20" stroke-width="4.5" fill="rgba(255,255,255,0.3)">' +
-                '<circle cx="98" cy="96" r="17"/><circle cx="142" cy="96" r="17"/><line x1="115" y1="96" x2="125" y2="96"/></g>';
+      var sep = eye.rx - eye.lx;
+      var gw = Math.round(sep / 104 * 256 * 1.15);
+      var gx = Math.round((eye.lx + eye.rx) / 2 - gw * 0.498);
+      var gy = Math.round(eye.y - gw * 0.486);
+      glasses = '<image class="outfit-img" href="' + OUTFIT_IMG.glasses + '" x="' + gx + '" y="' + gy + '" width="' + gw + '" height="' + gw + '" preserveAspectRatio="xMidYMid meet"/>';
+    }
+
+    // 头部服装：蝴蝶结 / 礼帽 / 皇冠
+    var outfitTop = '';
+    if (outfit === 'bow') {
+      outfitTop = '<image class="outfit-img" href="' + OUTFIT_IMG.bow + '" x="136" y="10" width="84" height="84" transform="rotate(14 178 52)" preserveAspectRatio="xMidYMid meet"/>';
+    } else if (outfit === 'hat') {
+      outfitTop = '<image class="outfit-img" href="' + OUTFIT_IMG.hat + '" x="72" y="-12" width="96" height="96" preserveAspectRatio="xMidYMid meet"/>';
+    } else if (outfit === 'crown') {
+      outfitTop = '<image class="outfit-img" href="' + OUTFIT_IMG.crown + '" x="62" y="-12" width="116" height="116" preserveAspectRatio="xMidYMid meet"/>';
+    }
+
+    // 围巾（盖在脸下沿）/ 等级徽章（Lv2+）
+    var neck = '';
+    if (outfit === 'scarf') {
+      neck = '<image class="outfit-img" href="' + OUTFIT_IMG.scarf + '" x="74" y="158" width="92" height="92" preserveAspectRatio="xMidYMid meet"/>';
+    } else if (lv >= 2) {
+      neck = '<g class="pet-badge" transform="translate(120 215)">' +
+        '<circle r="10" fill="#FFD36B" stroke="#E0A73C" stroke-width="3"/>' +
+        '<path d="M 0 -5.5 L 1.6 -1.8 L 5.5 -1.5 L 2.6 1.1 L 3.5 5 L 0 2.8 L -3.5 5 L -2.6 1.1 L -5.5 -1.5 L -1.6 -1.8 Z" fill="#FFF6DA"/>' +
+      '</g>';
     }
 
     // 等级造型：星光（Lv5+）、光环（Lv8+）、心情超好时飘爱心
@@ -969,6 +885,7 @@
     if (lv >= 5) front += '<text class="deco-float" x="196" y="98" font-size="19">✨</text>';
     if (lv >= 8) front += '<ellipse cx="120" cy="30" rx="30" ry="8" fill="none" stroke="#FFD24A" stroke-width="5"/>';
     if (mood === 'excited') front += '<text class="heart-float" x="176" y="112" font-size="22">💕</text>';
+
     // v0.6 生病：头顶体温计 + 病种小图标，重症再加针筒
     if (mood === 'sick' && p.illness) {
       var illCfg = ILLNESSES[p.illness.type];
@@ -977,14 +894,14 @@
       if (p.illness.severe) front += '<text class="sick-mark" x="172" y="58" font-size="20">💉</text>';
     }
 
-    // v0.6.1 兴奋热度：脸红（在头里，跟着身体一起动）+ 冒汗（飘在外面）
+    // v0.6.1 兴奋热度：脸红腮红（跟着脸）+ 冒汗珠
     var hs = (mood !== 'sick') ? heatStage(p) : 0;
     var heatBlush = '';
     if (hs >= 1) {
-      heatBlush = '<ellipse class="heat-blush" cx="74" cy="124" rx="15" ry="9" fill="#FF5A5A" opacity="' + (hs >= 2 ? '0.72' : '0.5') + '"/>' +
-                  '<ellipse class="heat-blush" cx="166" cy="124" rx="15" ry="9" fill="#FF5A5A" opacity="' + (hs >= 2 ? '0.72' : '0.5') + '"/>';
+      var op = hs >= 2 ? '0.72' : '0.5';
+      heatBlush = '<ellipse class="heat-blush" cx="72" cy="' + eye.cheekY + '" rx="14" ry="8" fill="#FF5A5A" opacity="' + op + '"/>' +
+                  '<ellipse class="heat-blush" cx="168" cy="' + eye.cheekY + '" rx="14" ry="8" fill="#FF5A5A" opacity="' + op + '"/>';
     }
-    // v0.6.1 兴奋热度：冒汗珠（≥30 冒一颗，≥60 冒三颗）
     if (hs >= 1) {
       front += '<path class="heat-drop" d="M 164 62 q 6.5 9 0 13 q -6.5 -4 0 -13" fill="#7EC8E3"/>';
       if (hs >= 2) {
@@ -993,114 +910,31 @@
       }
     }
 
-    // 嘴周浅色毛（小狐狸 / 小兔）
-    var muzzle = '';
-    if (species === 'fox' || species === 'rabbit') {
-      muzzle = '<ellipse cx="120" cy="124" rx="27" ry="19" fill="' + sp.belly + '"/>';
-    }
-    // 猫咪胡须 / 小狐狸腮边胡须
-    var face = '';
-    if (species === 'cat') {
-      face = '<g stroke="#B08A62" stroke-width="2.2" stroke-linecap="round">' +
-        '<line x1="56" y1="110" x2="86" y2="114"/><line x1="54" y1="122" x2="86" y2="122"/><line x1="58" y1="134" x2="88" y2="129"/>' +
-        '<line x1="184" y1="110" x2="154" y2="114"/><line x1="186" y1="122" x2="154" y2="122"/><line x1="182" y1="134" x2="152" y2="129"/>' +
-        '</g>';
-    } else if (species === 'fox') {
-      face = '<g stroke="#B0895C" stroke-width="2.2" stroke-linecap="round">' +
-        '<line x1="56" y1="116" x2="80" y2="120"/><line x1="56" y1="128" x2="82" y2="126"/>' +
-        '<line x1="184" y1="116" x2="160" y2="120"/><line x1="184" y1="128" x2="158" y2="126"/>' +
-        '</g>';
+    // 难过：眼角泪滴
+    if (mood === 'sad') {
+      var tx = eye.rx + 10, ty = eye.y + 12;
+      front += '<path class="pet-tear" d="M ' + tx + ' ' + ty + ' q 6 8 0 11 q -6 -3 0 -11" fill="#7EC8E3" opacity="0.9"/>';
     }
 
     return '<svg class="pet-svg species-' + species + ' mood-' + mood + '" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" role="img">' +
       behind +
       '<g class="pet-bob">' +
-        tailSVG(species, sp) +
-        '<ellipse cx="90" cy="212" rx="23" ry="11" fill="' + sp.paw + '"/>' +
-        '<ellipse cx="150" cy="212" rx="23" ry="11" fill="' + sp.paw + '"/>' +
-        '<ellipse cx="120" cy="174" rx="56" ry="44" fill="' + sp.body + '"/>' +
-        '<ellipse cx="120" cy="186" rx="32" ry="25" fill="' + sp.belly + '"/>' +
-        earsSVG(mood, species, sp) +
-        '<circle cx="120" cy="100" r="62" fill="' + sp.body + '"/>' +
-        '<ellipse cx="94" cy="58" rx="15" ry="8" fill="#FFFFFF" opacity="0.35" transform="rotate(-22 94 58)"/>' +
-        muzzle +
-        neck +
-        '<ellipse cx="76" cy="120" rx="11" ry="6.5" fill="#FFB3B3" opacity="0.75"/>' +
-        '<ellipse cx="164" cy="120" rx="11" ry="6.5" fill="#FFB3B3" opacity="0.75"/>' +
+        '<ellipse class="pet-shadow" cx="120" cy="222" rx="62" ry="9" fill="#E3C9A6" opacity="0.45"/>' +
+        '<image class="pet-photo" href="' + img + '" x="16" y="12" width="208" height="208" preserveAspectRatio="xMidYMid meet"/>' +
         heatBlush +
-        '<g class="eyes">' + eyesSVG(mood) + '</g>' +
-        face +
-        '<ellipse cx="120" cy="' + sp.noseY + '" rx="' + sp.noseRx + '" ry="' + sp.noseRy + '" fill="' + sp.nose + '"/>' +
-        mouthSVG(mood, species) +
         glasses +
         outfitTop +
+        neck +
       '</g>' +
       front + deco +
     '</svg>';
   }
 
-  // 顶栏 / 答题页的小头像（按种类画；v0.7 重绘成更可爱的 Q 版头像）
+  // 顶栏 / 答题页 / 图鉴的小头像（v0.7.1：Fluent Emoji 3D 素材）
   function miniPetSVG(species) {
-    var sp = SPECIES[species] || SPECIES.dog;
-    var eyes = '<circle cx="15" cy="21.5" r="2.5" fill="#4A3423"/><circle cx="14.2" cy="20.6" r="0.9" fill="#fff"/>' +
-               '<circle cx="25" cy="21.5" r="2.5" fill="#4A3423"/><circle cx="24.2" cy="20.6" r="0.9" fill="#fff"/>';
-    var blush = '<ellipse cx="11.6" cy="25.4" rx="2.2" ry="1.3" fill="#FFB3B3" opacity="0.85"/>' +
-                '<ellipse cx="28.4" cy="25.4" rx="2.2" ry="1.3" fill="#FFB3B3" opacity="0.85"/>';
-    if (species === 'cat') {
-      return '<svg class="mini-dog" viewBox="0 0 40 40" aria-hidden="true">' +
-        '<path d="M 6 17 L 9 5 L 18 11 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M 34 17 L 31 5 L 22 11 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="2" stroke-linejoin="round"/>' +
-        '<circle cx="20" cy="22" r="14" fill="' + sp.body + '"/>' +
-        eyes + blush +
-        '<path d="M 18 25.5 L 22 25.5 L 20 27.6 Z" fill="' + sp.nose + '"/>' +
-        '<path d="M 17.5 28 Q 18.8 30 20 28.4 Q 21.2 30 22.5 28" fill="none" stroke="#4A3423" stroke-width="1.2" stroke-linecap="round"/>' +
-        '<g stroke="#B08A62" stroke-width="1.1" stroke-linecap="round">' +
-          '<line x1="3" y1="23" x2="9" y2="24"/><line x1="4" y1="27" x2="9" y2="26"/>' +
-          '<line x1="37" y1="23" x2="31" y2="24"/><line x1="36" y1="27" x2="31" y2="26"/>' +
-        '</g></svg>';
-    }
-    if (species === 'rabbit') {
-      return '<svg class="mini-dog" viewBox="0 0 40 40" aria-hidden="true">' +
-        '<ellipse cx="14" cy="10" rx="4.5" ry="10.5" fill="' + sp.ear + '" stroke="#E8DDCF" stroke-width="1"/><ellipse cx="14" cy="11" rx="2.2" ry="7" fill="' + sp.earInner + '"/>' +
-        '<ellipse cx="26" cy="10" rx="4.5" ry="10.5" fill="' + sp.ear + '" stroke="#E8DDCF" stroke-width="1"/><ellipse cx="26" cy="11" rx="2.2" ry="7" fill="' + sp.earInner + '"/>' +
-        '<circle cx="20" cy="24" r="13.5" fill="' + sp.body + '" stroke="#E8DDCF" stroke-width="1"/>' +
-        eyes + blush +
-        '<path d="M 18 27 L 22 27 L 20 29 Z" fill="' + sp.nose + '"/>' +
-        '</svg>';
-    }
-    if (species === 'hamster') {
-      return '<svg class="mini-dog" viewBox="0 0 40 40" aria-hidden="true">' +
-        '<circle cx="9.5" cy="12" r="5.5" fill="' + sp.ear + '"/><circle cx="9.5" cy="12.5" r="3" fill="' + sp.earInner + '"/>' +
-        '<circle cx="30.5" cy="12" r="5.5" fill="' + sp.ear + '"/><circle cx="30.5" cy="12.5" r="3" fill="' + sp.earInner + '"/>' +
-        '<circle cx="20" cy="23" r="14" fill="' + sp.body + '"/>' +
-        '<circle cx="15" cy="22" r="2.6" fill="#4A3423"/><circle cx="14.2" cy="21.1" r="0.9" fill="#fff"/>' +
-        '<circle cx="25" cy="22" r="2.6" fill="#4A3423"/><circle cx="24.2" cy="21.1" r="0.9" fill="#fff"/>' +
-        '<ellipse cx="11.2" cy="26" rx="2.6" ry="1.6" fill="#FFB3B3" opacity="0.85"/>' +
-        '<ellipse cx="28.8" cy="26" rx="2.6" ry="1.6" fill="#FFB3B3" opacity="0.85"/>' +
-        '<ellipse cx="20" cy="27" rx="2" ry="1.5" fill="' + sp.nose + '"/>' +
-        '<path d="M 18.6 28.6 Q 19.3 29.8 20 28.9 Q 20.7 29.8 21.4 28.6" fill="none" stroke="#4A3423" stroke-width="1.1" stroke-linecap="round"/>' +
-        '</svg>';
-    }
-    if (species === 'fox') {
-      return '<svg class="mini-dog" viewBox="0 0 40 40" aria-hidden="true">' +
-        '<path d="M 5 19 L 9 4 L 19 11 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M 6.5 12 L 9 4 L 13 7.5 Z" fill="#5C3A22"/>' +
-        '<path d="M 35 19 L 31 4 L 21 11 Z" fill="' + sp.ear + '" stroke="' + sp.ear + '" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M 33.5 12 L 31 4 L 27 7.5 Z" fill="#5C3A22"/>' +
-        '<circle cx="20" cy="23" r="14" fill="' + sp.body + '"/>' +
-        '<ellipse cx="20" cy="27" rx="8" ry="5.5" fill="' + sp.belly + '"/>' +
-        eyes + blush +
-        '<ellipse cx="20" cy="25.6" rx="2.4" ry="1.8" fill="' + sp.nose + '"/>' +
-        '</svg>';
-    }
+    var img = PET_IMG[species] || PET_IMG.dog;
     return '<svg class="mini-dog" viewBox="0 0 40 40" aria-hidden="true">' +
-      '<ellipse cx="8" cy="17" rx="5.5" ry="9.5" fill="' + sp.ear + '" transform="rotate(-20 8 17)"/>' +
-      '<ellipse cx="32" cy="17" rx="5.5" ry="9.5" fill="' + sp.ear + '" transform="rotate(20 32 17)"/>' +
-      '<circle cx="20" cy="22" r="14" fill="' + sp.body + '"/>' +
-      eyes + blush +
-      '<ellipse cx="20" cy="26" rx="2.8" ry="2.1" fill="' + sp.nose + '"/>' +
-      '<path d="M 17 29 Q 20 32 23 29" fill="none" stroke="#4A3423" stroke-width="1.4" stroke-linecap="round"/>' +
-      '</svg>';
+      '<image href="' + img + '" x="-2" y="-2" width="44" height="44" preserveAspectRatio="xMidYMid meet"/></svg>';
   }
 
   function awaySVG() {

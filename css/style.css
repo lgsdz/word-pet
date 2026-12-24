@@ -1235,7 +1235,7 @@ button { font-family: inherit; }
 .sick-go { flex-shrink: 0; font-size: 13px; font-weight: 900; color: #C2573E; white-space: nowrap; }
 
 /* ---------- 生病的小狗：表情垂头耷耳 + 轻歪 + 病号标记 ---------- */
-.pet-stage.sick svg { filter: saturate(0.82); }
+.pet-stage.sick .pet-photo { filter: saturate(0.52) brightness(0.97) drop-shadow(0 6px 6px rgba(120, 84, 48, 0.16)); }
 .pet-svg.mood-sick .pet-bob { animation: sickSway 3.8s ease-in-out infinite; }
 .pet-svg.mood-sick .tail { animation-duration: 4.8s; }
 @keyframes sickSway {
@@ -1348,4 +1348,48 @@ button { font-family: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pet-svg .heat-blush, .pet-svg .heat-drop { animation: none !important; }
+}
+
+/* ============================================================
+   v0.7.1：宠物改用 Microsoft Fluent Emoji 3D 素材（img/pets/*.png）
+   —— 表情/病容滤镜、呼吸动效、装饰与徽章
+   ============================================================ */
+.pet-svg .pet-photo {
+  transform-box: fill-box; transform-origin: center bottom;
+  filter: drop-shadow(0 6px 6px rgba(120, 84, 48, 0.16));
+  animation: petBreathe 2.4s ease-in-out infinite;
+}
+@keyframes petBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 0.985); }
+}
+.pet-svg .pet-shadow {
+  transform-box: fill-box; transform-origin: center;
+  animation: petShadow 2.4s ease-in-out infinite;
+}
+@keyframes petShadow {
+  0%, 100% { transform: scale(1); opacity: 0.45; }
+  50% { transform: scale(0.92); opacity: 0.32; }
+}
+.pet-svg.mood-excited .pet-bob, .pet-svg.mood-excited .pet-photo { animation-duration: 1.5s; }
+.pet-svg.mood-happy .pet-bob, .pet-svg.mood-happy .pet-photo { animation-duration: 2.0s; }
+.pet-svg.mood-ok .pet-bob, .pet-svg.mood-ok .pet-photo { animation-duration: 2.4s; }
+.pet-svg.mood-hungry .pet-bob, .pet-svg.mood-hungry .pet-photo { animation-duration: 3.4s; }
+.pet-svg.mood-sad .pet-bob, .pet-svg.mood-sad .pet-photo { animation-duration: 3.8s; }
+.pet-svg.mood-excited .pet-photo { filter: saturate(1.08) brightness(1.02) drop-shadow(0 6px 6px rgba(120, 84, 48, 0.16)); }
+.pet-svg.mood-hungry .pet-photo { filter: saturate(0.72) brightness(0.96) drop-shadow(0 6px 6px rgba(120, 84, 48, 0.16)); }
+.pet-svg.mood-sad .pet-photo { filter: saturate(0.76) brightness(0.97) drop-shadow(0 6px 6px rgba(120, 84, 48, 0.16)); }
+.pet-svg.mood-sick .pet-photo { filter: saturate(0.52) brightness(0.97) drop-shadow(0 6px 6px rgba(120, 84, 48, 0.16)); }
+.pet-svg .outfit-img { pointer-events: none; }
+.pet-svg .pet-tear {
+  transform-box: fill-box; transform-origin: center;
+  animation: petTear 2.2s ease-in infinite;
+}
+@keyframes petTear {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 0.95; }
+  100% { transform: translateY(10px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-svg .pet-photo, .pet-svg .pet-shadow, .pet-svg .pet-tear { animation: none !important; }
 }
