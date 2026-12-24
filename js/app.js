@@ -1,8 +1,10 @@
 /* ============================================================
-   单词小狗 word-pet · v0.5
+   单词小狗 word-pet · v0.6
    玩法：背单词 → 赚骨头 → 喂宠物 → 商店买衣服/装饰/玩具 → 升级
    v0.4：人教版 PEP 3-6 词库 + 音标；多宠物（小狗/小猫/小兔，一次陪一只）
    v0.5：答对时把答题页背景换成这个单词的图片（emoji 图形 / 维基首图）
+   v0.6：宠物生病（吃太多=积食 / 太饿=饿晕 / 太兴奋=嗨过头 / 太难过=闷闷病），
+         背对单词攒疗程换特效药；拖 24 小时变重症，还要打针
    数值与规则见 docs/01_产品方案.md、docs/02_数值设计.md
    ============================================================ */
 (function () {
@@ -17,7 +19,7 @@
     DECAY_PER_HOUR: 1,
     FEED_COST: 10,
     FEED_GAIN: 30,
-    FEED_BLOCK_FULLNESS: 85,
+    FEED_BLOCK_FULLNESS: 100,                   // v0.6：饱食度满 100 才不能再喂（90 及以上再喂会吃撑生病）
     BONES_PER_CORRECT: 2,
     PERFECT_BONUS_BONES: 2,
     XP_PER_CORRECT: 2,
@@ -53,7 +55,15 @@
     // v0.5 新增：答对背景图
     HOLD_CORRECT_MS: 1050,                      // 答对停留（无配图）
     HOLD_CORRECT_PIC_MS: 1600,                  // 答对停留（有配图，多停一会儿看图）
-    HOLD_WRONG_MS: 2100                         // 答错停留
+    HOLD_WRONG_MS: 2100,                        // 答错停留
+    // v0.6 新增：宠物生病
+    SICK_STUFFED_FULLNESS: 90,                  // 吃太多：饱食度 ≥90 还喂 → 积食病
+    SICK_SAD_MOOD: 15,                          // 太难过：心情 ≤15 → 闷闷病
+    SICK_EXCITED_MOOD: 95,                      // 太兴奋：心情 ≥95 还摸摸/玩 → 嗨过头
+    SICK_SEVERE_HOURS: 24,                      // 病拖过 24 小时没好 → 转重症（还要打针）
+    CURE_WORDS_MEDICINE: 20,                    // 轻症/重症：答对 20 个单词 → 医生给特效药 💊
+    CURE_WORDS_INJECTION: 30,                   // 重症：答对 30 个单词 → 才能打针 💉
+    CURE_MOOD_GAIN: 10                          // 痊愈后心情 +10
   };
 
   var WORDS = window.WORD_LIST || [];
@@ -68,6 +78,34 @@
     sad: '有点无聊…陪我玩一会儿嘛',
     hungry: '肚子咕咕叫…想吃好吃的 🦴',
     away: '我去小伙伴家玩啦，背完一轮单词我就回来～'
+  };
+
+  // ---------- 生病（v0.6）：4 种病，各有起因/气泡/小贴士 ----------
+  var ILLNESSES = {
+    stuffed: {
+      name: '积食病', icon: '🤢', cause: '吃太多啦',
+      bubble: '肚肚好胀…刚才吃太多啦 🤢',
+      severeBubble: '肚肚好痛…病得更厉害了，要吃药还要打针 🤢💉',
+      tip: '肚子还圆滚滚的时候别再喂啦，吃撑会积食。'
+    },
+    hungry: {
+      name: '饿晕病', icon: '😵', cause: '太饿了',
+      bubble: '饿得头好晕…眼前冒星星 😵',
+      severeBubble: '饿得站不起来了…病得更厉害了 😵💉',
+      tip: '要记得按时喂它，饿到没力气就会饿晕。'
+    },
+    excited: {
+      name: '嗨过头', icon: '🥴', cause: '太兴奋了',
+      bubble: '玩得太嗨啦…脑袋嗡嗡的 🥴',
+      severeBubble: '开心过头停不下来了…病得更厉害了 🥴💉',
+      tip: '心情已经满满的时候，让它休息一下，别一直玩。'
+    },
+    sad: {
+      name: '闷闷病', icon: '🤧', cause: '太难过',
+      bubble: '心里闷闷的…有点难受 🤧',
+      severeBubble: '心里更难受了…病得更厉害了 🤧💉',
+      tip: '心情很低的时候多陪陪它，摸摸头、玩一玩就会好起来。'
+    }
   };
 
   // ---------- 宠物种类（v0.4：多宠物；id 同时作为宠物唯一键） ----------
@@ -182,7 +220,8 @@
     { id: 'play-10', icon: '🎾', name: '小狗玩伴', desc: '陪小狗玩 10 次', check: function () { return (state.stats.plays || 0) >= 10; } },
     { id: 'best-friend', icon: '💖', name: '开心伙伴', desc: '把宠物心情逗到 90', check: function () { return curPet().mood >= 90; } },
     { id: 'new-friend', icon: '🐱', name: '新朋友', desc: '领养第二只宠物', check: function () { return state.pets.length >= 2; } },
-    { id: 'pet-zoo', icon: '🏡', name: '宠物之家', desc: '集齐 3 只宠物', check: function () { return state.pets.length >= 3; } }
+    { id: 'pet-zoo', icon: '🏡', name: '宠物之家', desc: '集齐 3 只宠物', check: function () { return state.pets.length >= 3; } },
+    { id: 'cured', icon: '🩺', name: '健康小卫士', desc: '治好宠物 1 次生病', check: function () { return (state.stats.cured || 0) >= 1; } }
   ];
 
   // ---------- 新手引导 ----------
@@ -225,7 +264,7 @@
     return {
       id: id, species: id, name: sp.defaultName,
       fullness: CFG.START_FULLNESS, mood: CFG.MOOD_START,
-      xp: 0, level: 1, outfit: 'none'
+      xp: 0, level: 1, outfit: 'none', illness: null
     };
   }
 
@@ -247,7 +286,7 @@
 
   function defaultState() {
     return {
-      version: 4,
+      version: 5,
       bones: CFG.START_BONES,
       lastTick: Date.now(),
       grade: 'all',
@@ -259,10 +298,23 @@
       activePet: 'dog',
       history: {},
       achievements: {},
-      stats: { totalCorrect: 0, rounds: 0, perfects: 0, feeds: 0, purchased: 0, spellCorrect: 0, pets: 0, plays: 0 },
+      stats: { totalCorrect: 0, rounds: 0, perfects: 0, feeds: 0, purchased: 0, spellCorrect: 0, pets: 0, plays: 0, illnesses: 0, cured: 0 },
       tutorialDone: false,
       notifiedUnlock: {},
       settings: { sound: true, pureMode: false }
+    };
+  }
+
+  // v0.6：存档里的生病对象校验（缺字段补默认值；未知病种当没病）
+  function normalizeIllness(o) {
+    if (!o || typeof o !== 'object' || !ILLNESSES[o.type]) return null;
+    return {
+      type: o.type,
+      since: typeof o.since === 'number' ? o.since : Date.now(),
+      severe: !!o.severe,
+      progress: typeof o.progress === 'number' && o.progress > 0 ? Math.floor(o.progress) : 0,
+      medTaken: !!o.medTaken,
+      injected: !!o.injected
     };
   }
 
@@ -270,7 +322,7 @@
 
   function normalizeState(s) {
     var d = defaultState();
-    s.version = 4;
+    s.version = 5;
     if (typeof s.bones !== 'number') s.bones = d.bones;
     if (typeof s.lastTick !== 'number') s.lastTick = d.lastTick;
     if (!s.wordMeta || typeof s.wordMeta !== 'object') s.wordMeta = {};
@@ -286,7 +338,7 @@
     if (!s.history || typeof s.history !== 'object') s.history = {};
     if (!s.achievements || typeof s.achievements !== 'object') s.achievements = {};
     if (!s.stats || typeof s.stats !== 'object') s.stats = d.stats;
-    ['totalCorrect', 'rounds', 'perfects', 'feeds', 'purchased', 'spellCorrect', 'pets', 'plays'].forEach(function (k) {
+    ['totalCorrect', 'rounds', 'perfects', 'feeds', 'purchased', 'spellCorrect', 'pets', 'plays', 'illnesses', 'cured'].forEach(function (k) {
       if (typeof s.stats[k] !== 'number') s.stats[k] = 0;
     });
     if (!s.notifiedUnlock || typeof s.notifiedUnlock !== 'object') s.notifiedUnlock = {};
@@ -311,6 +363,7 @@
         if (typeof p.xp === 'number' && p.xp >= 0) q.xp = p.xp;
         if (typeof p.level === 'number' && p.level >= 1) q.level = Math.floor(p.level);
         if (typeof p.outfit === 'string') q.outfit = p.outfit;
+        q.illness = normalizeIllness(p.illness);
         q.fullness = Math.max(0, Math.min(CFG.FULLNESS_MAX, q.fullness));
         q.mood = Math.max(0, Math.min(CFG.MOOD_MAX, q.mood));
         pets.push(q);
@@ -386,7 +439,7 @@
       var raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.version >= 2 && s.version <= 4) return normalizeState(s);
+        if (s && s.version >= 2 && s.version <= 5) return normalizeState(s);
         if (s && s.version === 1) return normalizeState(migrateV1(s));
       }
     } catch (e) { /* 存档损坏：回到初始状态 */ }
@@ -397,20 +450,69 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 无痕模式等 */ }
   }
 
-  // ---------- 时间衰减：只有「当前陪伴」的宠物会饿/掉心情，其他宠物在小屋休息 ----------
+  // ---------- 时间衰减 / 生病（v0.6） ----------
+  // 只有「当前陪伴」的宠物会饿/掉心情，其他宠物在小屋休息
+  function triggerSickness(p, type) {
+    if (!p || p.illness || !ILLNESSES[type]) return;
+    var ill = ILLNESSES[type];
+    p.illness = { type: type, since: Date.now(), severe: false, progress: 0, medTaken: false, injected: false };
+    state.stats.illnesses = (state.stats.illnesses || 0) + 1;
+    bubbleSession = null;
+    renderedSig = null;
+    saveState();
+    if (!state.settings.pureMode) {
+      SND.sick();
+      showToast(speciesOf(p).icon + ' ' + p.name + '生病了：' + ill.icon + ' ' + ill.name + '（' + ill.cause + '）——去诊所背单词换特效药吧');
+    }
+  }
+
+  // 按时辰/数值自动触发的病：太饿（饱食度归 0）、太难过（心情 ≤15）
+  function checkSicknessTriggers(p, now) {
+    if (p.illness) return;
+    var f = Math.round(p.fullness);
+    var md = Math.round(p.mood);
+    if (f <= 0) {
+      triggerSickness(p, 'hungry');
+    } else if (md <= CFG.SICK_SAD_MOOD) {
+      triggerSickness(p, 'sad');
+    }
+  }
+
+  // 病拖过 24 小时没好 → 转为重症（还要打针）
+  function checkSeverity(now) {
+    state.pets.forEach(function (x) {
+      if (x.illness && !x.illness.severe && now - x.illness.since >= CFG.SICK_SEVERE_HOURS * 3600000) {
+        x.illness.severe = true;
+        renderedSig = null;
+        saveState();
+        if (!state.settings.pureMode) {
+          SND.sick();
+          showToast('⚠️ ' + x.name + '的病拖久了，变成重症！除了特效药还要打针 💉');
+        }
+      }
+    });
+  }
+
   function tick() {
     var now = Date.now();
     var hours = (now - state.lastTick) / 3600000;
     var p = curPet();
     if (hours > 0 && !state.settings.pureMode) {
-      p.fullness = Math.max(0, p.fullness - hours * CFG.DECAY_PER_HOUR);
-      p.mood = Math.max(0, p.mood - hours * CFG.MOOD_DECAY_PER_HOUR);
+      // v0.6：生病时暂停饱食度 / 心情衰减（趴着休息，不会越病越重）
+      if (!p.illness) {
+        p.fullness = Math.max(0, p.fullness - hours * CFG.DECAY_PER_HOUR);
+        p.mood = Math.max(0, p.mood - hours * CFG.MOOD_DECAY_PER_HOUR);
+      }
     }
     state.lastTick = now;
     if (p.fullness > CFG.FULLNESS_MAX) p.fullness = CFG.FULLNESS_MAX;
     if (p.fullness < 0) p.fullness = 0;
     if (p.mood > CFG.MOOD_MAX) p.mood = CFG.MOOD_MAX;
     if (p.mood < 0) p.mood = 0;
+    if (!state.settings.pureMode) {
+      checkSicknessTriggers(p, now);
+      checkSeverity(now);
+    }
   }
 
   function currentMood() {
@@ -418,6 +520,7 @@
     var p = curPet();
     var f = Math.round(p.fullness);
     if (f <= 0) return 'away';
+    if (p.illness) return 'sick';
     if (f < 30) return 'hungry';
     var md = Math.round(p.mood);
     if (md < 30) return 'sad';
@@ -566,7 +669,9 @@
     pet: function () { playTone([[700 + Math.random() * 160, 0.08], [980, 0.1]]); },
     play: function () { playTone([[520, 0.07], [620, 0.07], [700, 0.09]]); },
     win: function () { playTone([[660, 0.1], [880, 0.1], [1100, 0.18]]); },
-    buy: function () { playTone([[600, 0.08], [800, 0.08], [1000, 0.12]]); }
+    buy: function () { playTone([[600, 0.08], [800, 0.08], [1000, 0.12]]); },
+    sick: function () { playTone([[330, 0.16], [260, 0.18], [200, 0.24]]); },
+    inject: function () { playTone([[620, 0.07], [480, 0.09], [780, 0.18]]); }
   };
 
   function canSpeak() {
@@ -599,6 +704,12 @@
   // 小狗 SVG（表情 + 服装 + 装饰 + 等级造型）
   // ============================================================
   function eyesSVG(mood) {
+    if (mood === 'sick') {
+      return '<path d="M 88 88 L 108 96 L 88 104" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+             '<path d="M 152 88 L 132 96 L 152 104" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+             '<path d="M 86 78 Q 96 82 104 86" fill="none" stroke="#4A3423" stroke-width="3.5" stroke-linecap="round"/>' +
+             '<path d="M 154 78 Q 144 82 136 86" fill="none" stroke="#4A3423" stroke-width="3.5" stroke-linecap="round"/>';
+    }
     if (mood === 'happy' || mood === 'excited') {
       return '<path d="M 88 96 Q 99 82 110 96" fill="none" stroke="#4A3423" stroke-width="5.5" stroke-linecap="round"/>' +
              '<path d="M 130 96 Q 141 82 152 96" fill="none" stroke="#4A3423" stroke-width="5.5" stroke-linecap="round"/>';
@@ -622,6 +733,10 @@
   }
 
   function mouthSVG(mood, species) {
+    if (mood === 'sick') {
+      return '<path d="M 108 131 Q 114 124 120 131 Q 126 138 132 131" fill="none" stroke="#4A3423" stroke-width="5" stroke-linecap="round"/>' +
+             '<path d="M 152 106 q 4 8 0 11 q -4 -3 0 -11" fill="#7EC8E3" opacity="0.9"/>';
+    }
     if (mood === 'happy' || mood === 'excited') {
       return '<path d="M 104 119 Q 120 141 136 119 Z" fill="#8C4A3C"/>' +
              '<path d="M 113 130 Q 120 141 127 130 Z" fill="#FF8A9A"/>';
@@ -653,7 +768,7 @@
 
   function earsSVG(mood, species, sp) {
     var up = (mood === 'happy' || mood === 'excited');
-    var droop = (mood === 'hungry' || mood === 'sad');
+    var droop = (mood === 'hungry' || mood === 'sad' || mood === 'sick');
     if (species === 'cat') {
       var ang = droop ? 16 : (up ? 0 : 4);
       return '<g transform="rotate(-' + ang + ' 88 58)"><path d="M 72 66 L 82 16 L 112 42 Z" fill="' + sp.ear + '"/><path d="M 84 54 L 88 30 L 102 44 Z" fill="#FFB3B3"/></g>' +
@@ -722,6 +837,13 @@
     if (lv >= 5) front += '<text class="deco-float" x="196" y="98" font-size="19">✨</text>';
     if (lv >= 8) front += '<ellipse cx="120" cy="30" rx="30" ry="8" fill="none" stroke="#FFD24A" stroke-width="5"/>';
     if (mood === 'excited') front += '<text class="heart-float" x="176" y="112" font-size="22">💕</text>';
+    // v0.6 生病：头顶体温计 + 病种小图标，重症再加针筒
+    if (mood === 'sick' && p.illness) {
+      var illCfg = ILLNESSES[p.illness.type];
+      front += '<text class="sick-mark" x="184" y="86" font-size="30">🤒</text>' +
+               '<text class="sick-mark" x="6" y="92" font-size="26">' + illCfg.icon + '</text>';
+      if (p.illness.severe) front += '<text class="sick-mark" x="172" y="58" font-size="20">💉</text>';
+    }
 
     // 猫咪胡须
     var face = '';
@@ -856,6 +978,9 @@
     var md = Math.round(p.mood);
 
     $('bubble').textContent = (bubbleSession && Date.now() < bubbleSession.until) ? bubbleSession.text : BUBBLE[m];
+    if (p.illness && m === 'sick' && !(bubbleSession && Date.now() < bubbleSession.until)) {
+      $('bubble').textContent = p.illness.severe ? ILLNESSES[p.illness.type].severeBubble : ILLNESSES[p.illness.type].bubble;
+    }
     $('fullness-num').textContent = f + ' / 100';
     $('fullness-fill').style.width = f + '%';
     $('fullness-bar').classList.toggle('low', f > 0 && f < 30);
@@ -865,11 +990,14 @@
     $('mood-bar').classList.toggle('low', m === 'sad');
     $('mood-bar').classList.toggle('away', m === 'away');
 
-    var sig = m + '|' + species + '|' + p.level + '|' + p.outfit + '|' + state.owned.join(',');
+    var illSig = p.illness ? (p.illness.type + (p.illness.severe ? 'S' : '')) : '';
+    var sig = m + '|' + species + '|' + p.level + '|' + p.outfit + '|' + illSig + '|' + state.owned.join(',');
     if (renderedSig !== sig) {
       $('pet-stage').innerHTML = (m === 'away') ? awaySVG() : petSVG(m);
       renderedSig = sig;
     }
+    $('pet-stage').classList.toggle('sick', m === 'sick');
+    renderSickBanner(p, m);
     renderToyBar(m);
     renderPetSwitch();
 
@@ -892,12 +1020,20 @@
     if (m === 'away') {
       feedBtn.hidden = true;
       studyBtn.textContent = '📖 背单词，把' + sp.noun + '找回来';
+    } else if (p.illness) {
+      feedBtn.hidden = false;
+      feedBtn.disabled = true;
+      feedBtn.textContent = '🤒 生病了，没胃口';
+      studyBtn.textContent = '📖 背单词，给' + sp.noun + '换特效药';
     } else {
       feedBtn.hidden = false;
       studyBtn.textContent = '📖 开始背单词';
       if (f >= CFG.FEED_BLOCK_FULLNESS) {
         feedBtn.disabled = true;
-        feedBtn.textContent = '😋 吃得饱饱的啦';
+        feedBtn.textContent = '😋 吃得圆滚滚啦';
+      } else if (f >= CFG.SICK_STUFFED_FULLNESS) {
+        feedBtn.disabled = false;
+        feedBtn.textContent = '🍖 再喂会吃撑（-' + CFG.FEED_COST + ' 🦴）';
       } else if (state.bones < CFG.FEED_COST) {
         feedBtn.disabled = false;
         feedBtn.textContent = '🍖 喂' + sp.noun + '（还差 ' + (CFG.FEED_COST - state.bones) + ' 🦴）';
@@ -908,6 +1044,28 @@
     }
   }
 
+  // v0.6：首页生病条（生病时显示；点一下进诊所）
+  function renderSickBanner(p, m) {
+    var banner = $('sick-banner');
+    if (!banner) return;
+    var show = !!(p.illness && m !== 'away');
+    banner.hidden = !show;
+    if (!show) return;
+    var ill = ILLNESSES[p.illness.type];
+    var need = cureNeed(p);
+    var prog = illnessProgress(p);
+    $('sick-ico').textContent = p.illness.severe ? '🤒' : ill.icon;
+    $('sick-pet-name').textContent = p.name;
+    $('sick-name').textContent = '生病了：' + ill.name;
+    $('sick-sev').hidden = !p.illness.severe;
+    $('sick-fill').style.width = Math.round(prog / need * 100) + '%';
+    $('sick-progress-text').textContent = '疗程 ' + prog + ' / ' + need + ' 词';
+    var go = $('sick-go');
+    if (!p.illness.medTaken && canTakeMedicine(p)) go.textContent = '💊 去拿药';
+    else if (cureNeedsInjection(p) && canInject(p)) go.textContent = '💉 去打针';
+    else go.textContent = '🏥 看医生';
+  }
+
   // ---------- 首页宠物切换条（拥有 ≥2 只，或可领养新伙伴时显示） ----------
   var renderedPetSwitchSig = null;
 
@@ -915,7 +1073,7 @@
     var box = $('pet-switch');
     if (!box) return;
     var ready = unlockReadyIds();
-    var sig = state.activePet + '|' + state.pets.map(function (x) { return x.id + ':' + x.name; }).join(',') + '|' + ready.join(',');
+    var sig = state.activePet + '|' + state.pets.map(function (x) { return x.id + ':' + x.name + ':' + (x.illness ? (x.illness.severe ? 'S' : 's') : ''); }).join(',') + '|' + ready.join(',');
     if (renderedPetSwitchSig === sig) return;
     renderedPetSwitchSig = sig;
     if (state.pets.length < 2 && !ready.length) {
@@ -930,7 +1088,7 @@
       b.type = 'button';
       b.className = 'pet-chip' + (pet.id === state.activePet ? ' active' : '');
       b.setAttribute('data-pet', pet.id);
-      b.innerHTML = '<span class="pet-chip-ico">' + miniPetSVG(pet.id) + '</span>' + pet.name;
+      b.innerHTML = '<span class="pet-chip-ico">' + miniPetSVG(pet.id) + '</span>' + pet.name + (pet.illness ? ' 🤒' : '');
       b.addEventListener('click', function (e) { e.stopPropagation(); switchPet(pet.id); });
       box.appendChild(b);
     });
@@ -971,7 +1129,7 @@
       });
       bar.appendChild(b);
     });
-    bar.classList.toggle('disabled', m === 'away');
+    bar.classList.toggle('disabled', m === 'away' || m === 'sick');
   }
 
   // ============================================================
@@ -1393,12 +1551,13 @@
       daily.correct++;
       state.stats.totalCorrect++;
       recordAnswer(q, true);
+      var cureGain = addCureProgress(1);
       SND.correct(round.combo);
       burstAt(studyPointOf(srcEl), 'ok');
       buddyReact(true);
       showStudyBg(q.word);
       var combo = round.combo;
-      $('feedback').textContent = (combo >= 2 ? '太棒了！连对 ×' + combo + ' 🔥 ' : '太棒了！') + '+' + CFG.BONES_PER_CORRECT + ' 🦴';
+      $('feedback').textContent = (combo >= 2 ? '太棒了！连对 ×' + combo + ' 🔥 ' : '太棒了！') + '+' + CFG.BONES_PER_CORRECT + ' 🦴' + (cureGain ? ' · 💊+1' : '');
       $('feedback').className = 'feedback ok';
       floatText('+' + CFG.BONES_PER_CORRECT + ' 🦴', combo);
     } else {
@@ -1508,7 +1667,7 @@
     $('result-bones').textContent = '+' + bones;
     $('result-xp').textContent = '+' + xp;
     var recEl = $('result-recalled');
-    recEl.textContent = speciesOf(pet).icon + ' ' + pet.name + '回来啦！';
+    recEl.textContent = speciesOf(pet).icon + ' ' + pet.name + '回来啦！' + (pet.illness ? '（饿晕生病了，快去诊所拿特效药）' : '');
     recEl.hidden = !recalled;
     var ratio = total ? correct / total : 0;
     var rEmoji = perfect ? '🎉' : (ratio >= 0.8 ? '😄' : (ratio >= 0.6 ? '🙂' : '🤗'));
@@ -1522,6 +1681,13 @@
     var qp = questProgress();
     var hintParts = [];
     if (round.maxCombo >= 3) hintParts.push('🔥 最高连对 ×' + round.maxCombo);
+    if (pet.illness && !state.settings.pureMode) {
+      var illCfg = ILLNESSES[pet.illness.type];
+      var needW = cureNeed(pet), progW = illnessProgress(pet);
+      hintParts.push('🏥 ' + illCfg.name + '疗程 ' + progW + ' / ' + needW + ' 词');
+      if (canTakeMedicine(pet)) hintParts.push('💊 去诊所拿特效药吧！');
+      else if (cureNeedsInjection(pet) && canInject(pet)) hintParts.push('💉 可以去诊所打针啦！');
+    }
     if (readyPets.length > 0) hintParts.push('🐾 可以领养新伙伴啦！');
     if (qp.claimable > 0) hintParts.push('📋 今日任务有 ' + qp.claimable + ' 个奖励可以领～');
     $('result-hint').textContent = hintParts.join('  ');
@@ -1555,8 +1721,12 @@
       showToast(sp.noun + '去小伙伴家玩了，先背一轮单词吧～');
       return;
     }
+    if (p.illness) {
+      showToast(sp.noun + '生病了没胃口，先去诊所治好病再喂吧～');
+      return;
+    }
     if (Math.round(p.fullness) >= CFG.FEED_BLOCK_FULLNESS) {
-      showToast('吃得饱饱的啦～');
+      showToast('吃得圆滚滚的啦～');
       return;
     }
     if (state.bones < CFG.FEED_COST) {
@@ -1564,6 +1734,9 @@
       setTimeout(function () { if (!round) startRound(); }, 800);
       return;
     }
+
+    // v0.6：肚子还撑（≥90）还硬喂 → 吃太多，积食病
+    var stuffed = Math.round(p.fullness) >= CFG.SICK_STUFFED_FULLNESS;
 
     state.bones -= CFG.FEED_COST;
     p.fullness = Math.min(CFG.FULLNESS_MAX, p.fullness + CFG.FEED_GAIN);
@@ -1573,10 +1746,14 @@
     addHistory('feeds', 1);
     saveState();
     checkAchievements();
-    SND.feed();
-    showToast(p.species === 'cat' ? '喵呜喵呜～真好吃！' : (p.species === 'rabbit' ? '咔嚓咔嚓～真好吃！' : '啊呜啊呜～真好吃！'));
-    heartsAround(5, ['💖', '🦴', '✨']);
-    floatStageText('+' + CFG.FEED_MOOD_GAIN + ' 💖', 'heart');
+    if (stuffed) {
+      triggerSickness(p, 'stuffed');
+    } else {
+      SND.feed();
+      showToast(p.species === 'cat' ? '喵呜喵呜～真好吃！' : (p.species === 'rabbit' ? '咔嚓咔嚓～真好吃！' : '啊呜啊呜～真好吃！'));
+      heartsAround(5, ['💖', '🦴', '✨']);
+      floatStageText('+' + CFG.FEED_MOOD_GAIN + ' 💖', 'heart');
+    }
 
     var stage = $('pet-stage');
     stage.classList.remove('eating');
@@ -1585,6 +1762,241 @@
     setTimeout(function () { stage.classList.remove('eating'); }, 950);
 
     renderHome();
+  }
+
+  // ============================================================
+  // v0.6 生病治疗 / 宠物诊所
+  // ============================================================
+  function cureNeed(pet) {
+    return (pet && pet.illness && pet.illness.severe) ? CFG.CURE_WORDS_INJECTION : CFG.CURE_WORDS_MEDICINE;
+  }
+  function illnessProgress(pet) {
+    return (pet && pet.illness) ? Math.min(pet.illness.progress || 0, cureNeed(pet)) : 0;
+  }
+  function cureNeedsInjection(pet) {
+    return !!(pet && pet.illness && pet.illness.severe);
+  }
+  function canTakeMedicine(pet) {
+    return !!(pet && pet.illness && !pet.illness.medTaken && (pet.illness.progress || 0) >= CFG.CURE_WORDS_MEDICINE);
+  }
+  function canInject(pet) {
+    return !!(pet && pet.illness && pet.illness.severe && pet.illness.medTaken && !pet.illness.injected &&
+      (pet.illness.progress || 0) >= CFG.CURE_WORDS_INJECTION);
+  }
+
+  // 答对 1 个单词，当前陪伴的生病的宠物疗程 +1（纯背词模式不推进）
+  function addCureProgress(n) {
+    var p = curPet();
+    if (state.settings.pureMode || !p.illness) return false;
+    var before = p.illness.progress || 0;
+    p.illness.progress = Math.min(cureNeed(p), before + (n || 1));
+    return p.illness.progress > before;
+  }
+
+  function curePet(p, how) {
+    var ill = p.illness ? ILLNESSES[p.illness.type] : null;
+    p.illness = null;
+    p.mood = clampMood(p.mood + CFG.CURE_MOOD_GAIN);
+    state.stats.cured = (state.stats.cured || 0) + 1;
+    renderedSig = null;
+    bubbleSession = null;
+    saveState();
+    checkAchievements();
+    SND.win();
+    showToast('🎉 ' + p.name + '痊愈啦！' + (ill ? '告别' + ill.name + '，' : '') + (how === 'inject' ? '打完针精神好多了～' : '吃了特效药好多了～'));
+    heartsAround(8, ['💖', '✨', '🍀', '🎉']);
+    if (!$('doctor').hidden) renderDoctor();
+    renderHome();
+  }
+
+  function doctorTakeMedicine() {
+    var p = curPet();
+    if (!p.illness || !canTakeMedicine(p)) return;
+    p.illness.medTaken = true;
+    if (!p.illness.severe) {
+      curePet(p, 'medicine');
+      return;
+    }
+    saveState();
+    SND.feed();
+    showToast('💊 吃了特效药好多了！不过病得重，还要打一针才行 💉');
+    renderDoctor();
+    renderHome();
+  }
+
+  function doctorInject() {
+    var p = curPet();
+    if (!p.illness || !canInject(p)) return;
+    p.illness.injected = true;
+    SND.inject();
+    curePet(p, 'inject');
+  }
+
+  function openDoctor() {
+    renderDoctor();
+    $('doctor').hidden = false;
+  }
+
+  function renderDoctor() {
+    var box = $('doctor-body');
+    if (!box) return;
+    var p = curPet();
+    var sp = speciesOf(p);
+    box.innerHTML = '';
+
+    // 病人卡
+    var head = document.createElement('div');
+    head.className = 'doc-patient';
+    var av = document.createElement('div');
+    av.className = 'doc-avatar';
+    av.innerHTML = miniPetSVG(p.species || 'dog');
+    var info = document.createElement('div');
+    info.className = 'doc-patient-info';
+    var nm = document.createElement('div');
+    nm.className = 'doc-patient-name';
+    nm.textContent = p.name + ' ';
+    var sm = document.createElement('small');
+    sm.textContent = sp.name + ' · Lv.' + p.level;
+    nm.appendChild(sm);
+    var sub = document.createElement('div');
+    sub.className = 'doc-patient-sub';
+    sub.textContent = p.illness
+      ? (p.illness.severe ? '🤒 重症：先吃特效药，再打一针才会好' : '🤒 轻症：背单词拿到特效药就能治好')
+      : '😄 现在很健康，不用看医生';
+    info.appendChild(nm); info.appendChild(sub);
+    head.appendChild(av); head.appendChild(info);
+    box.appendChild(head);
+
+    if (!p.illness) {
+      var okCard = document.createElement('div');
+      okCard.className = 'doc-card';
+      okCard.innerHTML = '<div class="doc-ill-head"><span class="doc-ill-icon">😄</span><div><div class="doc-ill-name">健健康康</div>' +
+        '<div class="doc-ill-cause">记得按时喂它、多陪它玩，别吃撑也别饿着哦</div></div></div>' +
+        '<div class="doc-ill-tip">💡 四种病：吃太多→积食；太饿→饿晕；太兴奋→嗨过头；太难过→闷闷病。生病要靠背单词换特效药；拖 24 小时变重症还要打针。</div>';
+      box.appendChild(okCard);
+      return;
+    }
+
+    var ill = ILLNESSES[p.illness.type];
+    var need = cureNeed(p);
+    var prog = illnessProgress(p);
+
+    // 病情卡
+    var card = document.createElement('div');
+    card.className = 'doc-card';
+    var head2 = document.createElement('div');
+    head2.className = 'doc-ill-head';
+    var ico = document.createElement('span');
+    ico.className = 'doc-ill-icon'; ico.textContent = ill.icon;
+    var txt = document.createElement('div');
+    var name = document.createElement('div');
+    name.className = 'doc-ill-name';
+    name.textContent = ill.name + ' ';
+    var sev = document.createElement('span');
+    sev.className = 'doc-sev' + (p.illness.severe ? ' severe' : '');
+    sev.textContent = p.illness.severe ? '重症' : '轻症';
+    name.appendChild(sev);
+    var cause = document.createElement('div');
+    cause.className = 'doc-ill-cause';
+    cause.textContent = '因为' + ill.cause;
+    txt.appendChild(name); txt.appendChild(cause);
+    head2.appendChild(ico); head2.appendChild(txt);
+    var tip = document.createElement('div');
+    tip.className = 'doc-ill-tip';
+    tip.textContent = '💡 ' + ill.tip;
+    card.appendChild(head2); card.appendChild(tip);
+    box.appendChild(card);
+
+    // 疗程进度
+    var pc = document.createElement('div');
+    pc.className = 'doc-card';
+    var pt = document.createElement('div');
+    pt.className = 'doc-prog-title';
+    var ptL = document.createElement('span'); ptL.textContent = '🏥 疗程进度';
+    var ptR = document.createElement('span'); ptR.textContent = prog + ' / ' + need + ' 词';
+    pt.appendChild(ptL); pt.appendChild(ptR);
+    var bar = document.createElement('div'); bar.className = 'doc-prog-bar';
+    var fill = document.createElement('i'); fill.style.width = Math.round(prog / need * 100) + '%';
+    bar.appendChild(fill);
+    var pn = document.createElement('div');
+    pn.className = 'doc-prog-note';
+    pn.textContent = '带在身边时，每答对 1 个单词疗程 +1（一轮全对 +5）。';
+    pc.appendChild(pt); pc.appendChild(bar); pc.appendChild(pn);
+    box.appendChild(pc);
+
+    // 两步治疗：特效药 / 打针
+    var steps = document.createElement('div');
+    steps.className = 'doc-steps';
+    function addStep(icon, nameTxt, reqTxt, stateTxt, cls) {
+      var st = document.createElement('div');
+      st.className = 'doc-step' + (cls ? ' ' + cls : '');
+      var ic = document.createElement('span'); ic.className = 'doc-step-ico'; ic.textContent = icon;
+      var inf = document.createElement('div'); inf.className = 'doc-step-info';
+      var nm2 = document.createElement('div'); nm2.className = 'doc-step-name'; nm2.textContent = nameTxt;
+      var rq = document.createElement('div'); rq.className = 'doc-step-req'; rq.textContent = reqTxt;
+      inf.appendChild(nm2); inf.appendChild(rq);
+      var sta = document.createElement('span'); sta.className = 'doc-step-state'; sta.textContent = stateTxt;
+      st.appendChild(ic); st.appendChild(inf); st.appendChild(sta);
+      return st;
+    }
+    var medState, medCls;
+    if (p.illness.medTaken) { medState = '已服用 ✓'; medCls = 'done'; }
+    else if (prog >= CFG.CURE_WORDS_MEDICINE) { medState = '可以领取！'; medCls = 'ready'; }
+    else { medState = '还差 ' + (CFG.CURE_WORDS_MEDICINE - prog) + ' 词'; medCls = ''; }
+    steps.appendChild(addStep('💊', '特效药', '答对 ' + CFG.CURE_WORDS_MEDICINE + ' 个单词，医生就给特效药', medState, medCls));
+    var injReq, injState, injCls;
+    if (!p.illness.severe) {
+      injReq = '轻症不用打针；拖过 ' + CFG.SICK_SEVERE_HOURS + ' 小时没好才会变重症';
+      injState = '不需要'; injCls = 'off';
+    } else {
+      injReq = '病得厉害要打针：答对 ' + CFG.CURE_WORDS_INJECTION + ' 个单词';
+      if (p.illness.injected) { injState = '已打针 ✓'; injCls = 'done'; }
+      else if (!p.illness.medTaken) { injState = '先吃特效药'; injCls = ''; }
+      else if (prog >= CFG.CURE_WORDS_INJECTION) { injState = '可以打针！'; injCls = 'ready'; }
+      else { injState = '还差 ' + (CFG.CURE_WORDS_INJECTION - prog) + ' 词'; injCls = ''; }
+    }
+    steps.appendChild(addStep('💉', '打一针', injReq, injState, injCls));
+    box.appendChild(steps);
+
+    // 操作按钮
+    var acts = document.createElement('div');
+    acts.className = 'doc-actions';
+    if (!p.illness.medTaken) {
+      var b1 = document.createElement('button');
+      b1.type = 'button';
+      b1.className = 'btn btn-primary btn-block';
+      if (prog >= CFG.CURE_WORDS_MEDICINE) {
+        b1.textContent = '💊 领取特效药，喂它吃下';
+        b1.addEventListener('click', doctorTakeMedicine);
+      } else {
+        b1.disabled = true;
+        b1.textContent = '💊 还要背对 ' + (CFG.CURE_WORDS_MEDICINE - prog) + ' 个单词才能拿药';
+      }
+      acts.appendChild(b1);
+      if (p.illness.severe) {
+        var n1 = document.createElement('div');
+        n1.className = 'doc-note';
+        n1.textContent = '病得厉害：吃完特效药还要再打一针，才完全好哦';
+        acts.appendChild(n1);
+      }
+    } else if (p.illness.severe && !p.illness.injected) {
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.className = 'btn btn-secondary btn-block';
+      if (prog >= CFG.CURE_WORDS_INJECTION) {
+        b2.textContent = '💉 让医生打一针';
+        b2.addEventListener('click', doctorInject);
+      } else {
+        b2.disabled = true;
+        b2.textContent = '💉 还要背对 ' + (CFG.CURE_WORDS_INJECTION - prog) + ' 个单词才能打针';
+      }
+      acts.appendChild(b2);
+      var n2 = document.createElement('div');
+      n2.className = 'doc-note';
+      n2.textContent = '打完针就会痊愈啦，再坚持一下！';
+      acts.appendChild(n2);
+    }
+    box.appendChild(acts);
   }
 
   // ---------- v0.3 小狗互动：摸摸 / 玩玩具 / 舞台特效 ----------
@@ -1637,11 +2049,23 @@
       showToast(sp.noun + '不在家，背一轮单词把它找回来吧～');
       return;
     }
+    if (p.illness) {
+      showToast(sp.noun + '生病了，没力气蹭你了～去背单词换特效药吧');
+      return;
+    }
+    var wasExcited = Math.round(p.mood) >= CFG.SICK_EXCITED_MOOD;
     p.mood = clampMood(p.mood + CFG.PET_MOOD_GAIN);
     state.stats.pets = (state.stats.pets || 0) + 1;
     ensureDaily().pets++;
     saveState();
     checkAchievements();
+    if (wasExcited) {
+      // v0.6：心情已经 ≥95 还继续摸摸 → 太兴奋，嗨过头
+      bubbleSession = null;
+      triggerSickness(p, 'excited');
+      renderHome();
+      return;
+    }
     SND.pet();
 
     var lines = sp.lines;
@@ -1674,6 +2098,10 @@
       showToast(sp.noun + '不在家，背一轮单词把它找回来吧～');
       return;
     }
+    if (p.illness) {
+      showToast(sp.noun + '生病了，没力气玩玩具～先治好病吧');
+      return;
+    }
     if (Math.round(p.fullness) < 30) {
       showToast(sp.noun + '饿得没力气玩了，先喂点东西吧～');
       return;
@@ -1682,12 +2110,21 @@
     if (now - lastPlayAt < 900) return;
     lastPlayAt = now;
 
+    var wasExcited = Math.round(p.mood) >= CFG.SICK_EXCITED_MOOD;
     p.mood = clampMood(p.mood + CFG.PLAY_MOOD_GAIN);
     p.fullness = Math.max(0, p.fullness - CFG.PLAY_FULLNESS_COST);
     state.stats.plays = (state.stats.plays || 0) + 1;
     ensureDaily().plays++;
     saveState();
     checkAchievements();
+    if (wasExcited) {
+      // v0.6：心情已经 ≥95 还继续玩 → 太兴奋，嗨过头
+      bubbleSession = null;
+      triggerSickness(p, 'excited');
+      renderHome();
+      setTimeout(renderHome, 1400);
+      return;
+    }
     SND.play();
 
     var species = p.species || 'dog';
@@ -1781,14 +2218,16 @@
       var st = document.createElement('div');
       st.className = 'pet-card-sub';
       if (owned) {
-        st.textContent = 'Lv.' + pet.level + ' ' + titleFor(pet, pet.level);
+        st.textContent = 'Lv.' + pet.level + ' ' + titleFor(pet, pet.level) + (pet.illness ? ' · 🤒 ' + ILLNESSES[pet.illness.type].name + (pet.illness.severe ? '（重症）' : '') : '');
       } else {
         st.textContent = canAdopt ? '✅ 条件达成，可以领养啦！' : def.unlockDesc;
       }
       var pg = document.createElement('div');
       pg.className = 'pet-card-prog';
-      if (owned) pg.textContent = '🍖 ' + Math.round(pet.fullness) + ' · 💖 ' + Math.round(pet.mood);
-      else if (!canAdopt) pg.textContent = def.progress();
+      if (owned) {
+        pg.textContent = '🍖 ' + Math.round(pet.fullness) + ' · 💖 ' + Math.round(pet.mood) +
+          (pet.illness ? ' · 💊 ' + illnessProgress(pet) + ' / ' + cureNeed(pet) : '');
+      } else if (!canAdopt) pg.textContent = def.progress();
       info.appendChild(nm); info.appendChild(st); info.appendChild(pg);
 
       var btn = document.createElement('button');
@@ -1891,9 +2330,9 @@
     if (document.hidden || state.settings.pureMode) return;
     if (!$('study').hidden || !$('result').hidden || !$('tutorial').hidden || !$('settings').hidden ||
         !$('quests-modal').hidden || !$('shop').hidden || !$('achievements').hidden || !$('report').hidden ||
-        !$('pets').hidden || !$('wrongbook').hidden) return;
+        !$('pets').hidden || !$('wrongbook').hidden || !$('doctor').hidden) return;
     var m = currentMood();
-    if (m === 'away') return;
+    if (m === 'away' || m === 'sick') return;
     var stage = $('pet-stage');
     var act = IDLE_ACTS[Math.floor(Math.random() * IDLE_ACTS.length)];
     stage.classList.remove('idle-yawn', 'idle-stretch', 'idle-shake', 'idle-hop');
@@ -2338,6 +2777,7 @@
     renderedToySig = null;
     renderedPetSwitchSig = null;
     bubbleSession = null;
+    $('doctor').hidden = true;
     saveState();
     $('input-name').value = curPet().name;
     $('switch-sound').checked = state.settings.sound;
@@ -2368,6 +2808,7 @@
     $('btn-feed').addEventListener('click', feed);
     $('pet-stage').addEventListener('click', petClick);
     $('quest-strip').addEventListener('click', openQuests);
+    $('sick-banner').addEventListener('click', openDoctor);
 
     $('btn-pets').addEventListener('click', openPets);
     $('pet-id').addEventListener('click', openPets);
@@ -2429,7 +2870,7 @@
       saveState();
       var busy = !$('study').hidden || !$('result').hidden || !$('settings').hidden ||
         !$('quests-modal').hidden || !$('shop').hidden || !$('achievements').hidden ||
-        !$('report').hidden || !$('wrongbook').hidden || !$('pets').hidden || !$('tutorial').hidden;
+        !$('report').hidden || !$('wrongbook').hidden || !$('pets').hidden || !$('tutorial').hidden || !$('doctor').hidden;
       if (!busy) renderHome();
     }, 30000);
 

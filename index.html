@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#FFF7E8">
   <title>单词小狗</title>
-  <link rel="stylesheet" href="css/style.css?v=0.5.1">
+  <link rel="stylesheet" href="css/style.css?v=0.6">
 </head>
 <body>
 <div id="app">
@@ -33,6 +33,16 @@
       </div>
 
       <div id="pet-switch" class="pet-switch" hidden></div>
+
+      <!-- v0.6 生病条：生病时显示，点一下进宠物诊所 -->
+      <button id="sick-banner" class="sick-banner" type="button" hidden>
+        <span id="sick-ico" class="sick-ico">🤒</span>
+        <span class="sick-main">
+          <span class="sick-title"><b id="sick-pet-name">豆豆</b> <span id="sick-name">生病了：积食病</span><span id="sick-sev" class="sick-sev" hidden>重症</span></span>
+          <span class="sick-prog"><span class="sick-bar"><i id="sick-fill"></i></span><span id="sick-progress-text">疗程 0 / 20 词</span></span>
+        </span>
+        <span id="sick-go" class="sick-go">🏥 看医生</span>
+      </button>
 
       <div id="toy-bar" class="toy-bar" aria-label="陪宠物玩"></div>
 
@@ -145,7 +155,7 @@
     <div class="sheet-body">
       <div id="pets-summary" class="pets-summary"></div>
       <div id="pet-list" class="pet-list"></div>
-      <div class="pets-tip">💡 只有带在身边的那只才会饿和掉心情，其他伙伴在小屋里休息，不用喂～<br>解锁方式：学会 30 个单词领养小猫，连续打卡 3 天领养小兔。</div>
+      <div class="pets-tip">💡 只有带在身边的那只才会饿和掉心情，其他伙伴在小屋里休息，不用喂～<br>解锁方式：学会 30 个单词领养小猫，连续打卡 3 天领养小兔。<br>🤒 吃太多 / 太饿 / 太兴奋 / 太难过都会生病：背单词攒疗程找医生拿特效药；拖 24 小时变重症还要打针。</div>
     </div>
   </section>
 
@@ -170,7 +180,7 @@
       <div class="icon-btn ghost" aria-hidden="true"></div>
     </div>
     <div class="sheet-body">
-      <div id="ach-summary" class="ach-summary">已解锁 0 / 14</div>
+      <div id="ach-summary" class="ach-summary">已解锁 0 / 15</div>
       <div id="ach-list" class="ach-grid"></div>
     </div>
   </section>
@@ -196,6 +206,18 @@
     </div>
     <div class="sheet-body">
       <div id="wrongbook-list" class="wrong-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 宠物诊所（v0.6） ================= -->
+  <section id="doctor" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="doctor" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">🏥 宠物诊所</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div id="doctor-body" class="doctor-body"></div>
     </div>
   </section>
 
@@ -265,7 +287,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="js/words.js?v=0.5.1"></script>
-<script src="js/app.js?v=0.5.1"></script>
+<script src="js/words.js?v=0.6"></script>
+<script src="js/app.js?v=0.6"></script>
 </body>
 </html>

@@ -1176,3 +1176,121 @@ button { font-family: inherit; }
   .study-bg { transition: none; }
   .study-bg-pic.is-emoji, .study-bg-pic.is-photo { animation: none !important; }
 }
+
+/* ============================================================
+   v0.6 新增样式：宠物生病（生病条 / 病容 / 宠物诊所）
+   ============================================================ */
+
+/* ---------- 首页：生病条（点一下进诊所） ---------- */
+.sick-banner {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  border: 2px solid #F6C8B8; background: #FFF3EE; border-radius: 18px;
+  padding: 8px 10px 8px 12px; margin: 2px 0 6px;
+  box-shadow: 0 3px 0 #F3D2C4; font-family: inherit; color: var(--ink);
+  cursor: pointer; text-align: left;
+}
+.sick-banner:active { transform: scale(0.98); }
+.sick-ico { font-size: 26px; line-height: 1; flex-shrink: 0; }
+.sick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sick-title {
+  font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sick-title b { font-weight: 900; }
+.sick-sev {
+  display: inline-block; margin-left: 4px; background: #FF7B6B; color: #fff;
+  border-radius: 999px; font-size: 11px; padding: 1px 7px; font-weight: 800; vertical-align: 1px;
+}
+.sick-prog { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #A0684F; }
+.sick-bar { flex: 1; height: 9px; border-radius: 999px; background: #F8DED3; overflow: hidden; }
+.sick-bar > i {
+  display: block; height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #FFB58F, #FF8A6B); transition: width 0.35s ease;
+}
+.sick-go { flex-shrink: 0; font-size: 13px; font-weight: 900; color: #C2573E; white-space: nowrap; }
+
+/* ---------- 生病的小狗：表情垂头耷耳 + 轻歪 + 病号标记 ---------- */
+.pet-stage.sick svg { filter: saturate(0.82); }
+.pet-svg.mood-sick .pet-bob { animation: sickSway 3.8s ease-in-out infinite; }
+.pet-svg.mood-sick .tail { animation-duration: 4.8s; }
+@keyframes sickSway {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(3px) rotate(-1.6deg); }
+}
+.sick-mark {
+  transform-box: fill-box; transform-origin: center;
+  animation: sickFloat 1.8s ease-in-out infinite;
+}
+@keyframes sickFloat {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* ---------- 宠物诊所 sheet ---------- */
+.doctor-body { display: flex; flex-direction: column; gap: 12px; }
+.doc-patient {
+  display: flex; align-items: center; gap: 10px; background: #fff;
+  border: 2px solid var(--line); border-radius: 20px; padding: 12px;
+  box-shadow: 0 3px 0 var(--shadow);
+}
+.doc-avatar {
+  width: 54px; height: 54px; border-radius: 50%; background: #FFF6E6; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.doc-avatar .mini-dog { width: 42px; height: 42px; }
+.doc-patient-info { flex: 1; min-width: 0; }
+.doc-patient-name { font-size: 18px; font-weight: 900; }
+.doc-patient-name small { font-size: 12px; color: var(--ink2); font-weight: 700; }
+.doc-patient-sub { font-size: 13px; font-weight: 800; color: var(--ink2); margin-top: 2px; line-height: 1.4; }
+.doc-card {
+  background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 14px;
+  box-shadow: 0 3px 0 var(--shadow);
+}
+.doc-ill-head { display: flex; align-items: center; gap: 10px; }
+.doc-ill-icon { font-size: 36px; line-height: 1.1; flex-shrink: 0; }
+.doc-ill-name { font-size: 19px; font-weight: 900; }
+.doc-ill-cause { font-size: 13px; color: var(--ink2); font-weight: 800; margin-top: 2px; }
+.doc-sev {
+  display: inline-block; margin-left: 4px; background: #FFE4B8; color: #9A6416;
+  border-radius: 999px; font-size: 11px; padding: 2px 8px; font-weight: 800; vertical-align: 2px;
+}
+.doc-sev.severe { background: #FF7B6B; color: #fff; }
+.doc-ill-tip {
+  margin-top: 10px; background: #FFF7EC; border-radius: 12px; padding: 8px 10px;
+  font-size: 13px; font-weight: 700; color: #7A5F47; line-height: 1.5;
+}
+.doc-prog-title { display: flex; justify-content: space-between; font-size: 14px; font-weight: 900; margin-bottom: 6px; }
+.doc-prog-bar { height: 16px; border-radius: 999px; background: #F1E1C8; overflow: hidden; }
+.doc-prog-bar > i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #FFD36B, #FF9E6B); transition: width 0.4s ease;
+}
+.doc-prog-note { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--ink2); }
+.doc-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.doc-step {
+  display: flex; align-items: center; gap: 10px; background: #FFF9EF; border-radius: 14px;
+  padding: 9px 12px; border: 2px solid transparent;
+}
+.doc-step-ico { font-size: 22px; line-height: 1; flex-shrink: 0; }
+.doc-step-info { flex: 1; min-width: 0; }
+.doc-step-name { font-size: 15px; font-weight: 900; }
+.doc-step-req { font-size: 12px; color: var(--ink2); font-weight: 700; margin-top: 1px; line-height: 1.35; }
+.doc-step-state { font-size: 12px; font-weight: 800; color: #B0855C; white-space: nowrap; flex-shrink: 0; }
+.doc-step.done .doc-step-state { color: #22865E; }
+.doc-step.ready { border-color: var(--orange); }
+.doc-step.ready .doc-step-state { color: #E07A10; }
+.doc-step.off { opacity: 0.6; }
+.doc-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.doc-actions .btn { font-size: 19px; padding: 15px 12px; }
+.doc-note { text-align: center; font-size: 12px; font-weight: 700; color: var(--ink2); }
+
+/* 矮屏适配（v0.6 新增元素） */
+@media (max-height: 700px) {
+  .sick-banner { padding: 6px 8px 6px 10px; margin-bottom: 5px; }
+  .sick-ico { font-size: 22px; }
+  .sick-title { font-size: 13px; }
+  .sick-prog { font-size: 11px; }
+  .doc-card { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-svg.mood-sick .pet-bob, .sick-mark { animation: none !important; }
+}
