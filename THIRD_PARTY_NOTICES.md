@@ -38,14 +38,16 @@
 - 许可证：逐张不同（Public domain 12、CC0 3、CC BY 9、CC BY-SA 35、FAL 1），完整记录见 [`pic_sources.json`](pic_sources.json)（每张含 `wiki_title` / `page_url` / `file` / `license` / `license_url` / `artist` / `credit`）。
 - 署名：已按 `pic_sources.json` 逐张保留作者署名、来源链接与许可声明；CC BY-SA 图片的衍生作品需以相同许可共享。
 
-## 6. microsoft/fluentui-emoji（v0.7.1 宠物形象与服装：3D emoji 图形）
+## 6. microsoft/fluentui-emoji（v0.7.1 / v0.8.0 宠物形象与服装：3D emoji 图形）
 
 - 仓库：https://github.com/microsoft/fluentui-emoji
 - 许可证：**MIT**（图形与代码均为 MIT，Copyright (c) Microsoft Corporation）
-- 用途：v0.7.1 起宠物形象与服装改用该项目的 3D PNG 素材（原图直接使用、未修改内容，仅在页面中缩放/叠加）：
-  - 宠物 5 个：`img/pets/dog.png`（`assets/Dog face/3D/dog_face_3d.png`）、`cat.png`（`Cat face`）、`rabbit.png`（`Rabbit face`）、`hamster.png`（`Hamster`）、`fox.png`（`Fox`），均 256×256。
+- 用途：v0.7.1 起宠物形象与服装改用该项目的 3D PNG 素材（原图直接使用、未修改内容，仅在页面中缩放/叠加；**v0.8.0 起 5 只宠物全部换成 3D 全身图**，旧的脸谱图 `hamster.png` / `fox.png` 已删除）：
+  - 宠物 5 个（全身）：`img/pets/dog.png`（`assets/Dog/3D/dog_3d.png`）、`cat.png`（`assets/Cat/3D/cat_3d.png`）、`rabbit.png`（`assets/Rabbit/3D/rabbit_3d.png`）、`mouse.png`（`assets/Mouse/3D/mouse_3d.png`）、`chipmunk.png`（`assets/Chipmunk/3D/chipmunk_3d.png`），均 256×256。
   - 服装 5 个：`outfit-bow.png`（`Ribbon`）、`outfit-hat.png`（`Top hat`）、`outfit-scarf.png`（`Scarf`）、`outfit-glasses.png`（`Sunglasses`）、`outfit-crown.png`（`Crown`），均 `3D/*.png`。
 - 署名：图形版权归 Microsoft Corporation（Fluent Emoji，MIT License）。本仓库保留本声明与下方 MIT 许可文本。
+
+> v0.8.0 新增的 `js/lessons.js`（句子/对话/分类/谜语数据）与病床/吊瓶内联 SVG 为本项目原创。
 
 ## 7. 未使用但调研过的项目
 

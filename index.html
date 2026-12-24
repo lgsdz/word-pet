@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#FFF7E8">
   <title>单词小狗</title>
-  <link rel="stylesheet" href="css/style.css?v=0.7.2">
+  <link rel="stylesheet" href="css/style.css?v=0.8.0">
 </head>
 <body>
 <div id="app">
@@ -44,12 +44,24 @@
         <span id="sick-go" class="sick-go">🏥 看医生</span>
       </button>
 
-      <!-- v0.7.2 护理提示条：玩太嗨 / 口渴 / 困了 时出现，快捷按钮直接照顾 -->
+      <!-- v0.8 节日横幅（节日窗口期内显示；非节日不出现） -->
+      <button id="festival-banner" class="festival-banner" type="button" hidden>
+        <span id="fest-ico" class="fest-ico">🎉</span>
+        <span class="fest-main">
+          <span id="fest-title" class="fest-title">节日活动</span>
+          <span id="fest-sub" class="fest-sub"></span>
+        </span>
+        <span class="fest-go">去玩 ›</span>
+      </button>
+
+      <!-- v0.8 护理提示条：玩太嗨 / 口渴 / 困了 / 脏了 / 饿了 时出现，快捷按钮直接照顾 -->
       <div id="care-banner" class="care-banner" hidden>
         <span id="care-ico" class="care-ico">💧</span>
         <span id="care-text" class="care-text">豆豆口渴了，给它喝点水吧</span>
         <button id="care-drink" class="care-chip" type="button">💧 喝水</button>
         <button id="care-rest" class="care-chip" type="button">😴 休息</button>
+        <button id="care-bath" class="care-chip" type="button" hidden>🛁 洗澡</button>
+        <button id="care-feed" class="care-chip" type="button" hidden>🍖 喂</button>
       </div>
 
       <div id="toy-bar" class="toy-bar" aria-label="陪宠物玩"></div>
@@ -60,7 +72,7 @@
         <span class="qs-arrow">›</span>
       </button>
 
-      <!-- v0.7.2：四条状态——饱食 / 水分 / 精力 / 心情 -->
+      <!-- v0.8：五条状态——饱食 / 水分 / 精力 / 心情 / 清洁 -->
       <div class="stat-grid">
         <div class="stat-col">
           <div class="stat-head"><span>🍖 饱食度</span><span id="fullness-num">70 / 100</span></div>
@@ -78,14 +90,19 @@
           <div class="stat-head"><span>💖 心情</span><span id="mood-num">75 / 100</span></div>
           <div id="mood-bar" class="bar mood"><i id="mood-fill" style="width:75%"></i></div>
         </div>
+        <div class="stat-col stat-wide">
+          <div class="stat-head"><span>🧼 清洁</span><span id="clean-num">85 / 100</span></div>
+          <div id="clean-bar" class="bar clean"><i id="clean-fill" style="width:85%"></i></div>
+        </div>
       </div>
 
       <div class="actions">
         <button id="btn-study" class="btn btn-primary btn-block" type="button">📖 开始背单词</button>
         <div class="care-bar">
-          <button id="btn-feed" class="care-btn care-feed" type="button">🍖 喂（-10 🦴）</button>
+          <button id="btn-feed" class="care-btn care-feed" type="button">🍖 喂</button>
           <button id="btn-drink" class="care-btn care-drink" type="button">💧 喝水</button>
           <button id="btn-rest" class="care-btn care-rest" type="button">😴 休息</button>
+          <button id="btn-bath" class="care-btn care-bath" type="button">🛁 洗澡</button>
         </div>
       </div>
     </div>
@@ -130,9 +147,12 @@
     <div class="word-area">
       <div id="float-layer" class="float-layer"></div>
       <div id="q-hint" class="q-hint">选出正确的中文意思</div>
+      <div id="pic-quiz" class="pic-quiz" hidden></div>
       <div id="word-display" class="word-en">apple</div>
       <div id="word-phonetic" class="word-phonetic" hidden></div>
       <button id="btn-speak" class="speak-btn" type="button" aria-label="读一遍">🔊 听一听</button>
+      <div id="cloze-box" class="cloze-box" hidden></div>
+      <div id="chat-box" class="chat-box" hidden></div>
 
       <div id="spell-area" class="spell-area" hidden>
         <div id="spell-slots" class="spell-slots"></div>
@@ -140,7 +160,19 @@
       </div>
     </div>
 
-    <div id="options" class="options"><!-- JS 渲染 4 个选项 --></div>
+    <div id="options" class="options"><!-- JS 渲染选项 --></div>
+
+    <div id="order-area" class="order-area" hidden>
+      <div id="order-slots" class="order-slots"></div>
+      <div id="order-tiles" class="order-tiles"></div>
+      <button id="order-check" class="btn btn-primary btn-block" type="button" disabled>✅ 检查</button>
+    </div>
+
+    <div id="match-area" class="match-area" hidden>
+      <div id="match-words" class="match-words"></div>
+      <div id="match-pics" class="match-pics"></div>
+    </div>
+
     <div id="feedback" class="feedback" aria-live="polite"></div>
   </section>
 
@@ -176,7 +208,7 @@
     <div class="sheet-body">
       <div id="pets-summary" class="pets-summary"></div>
       <div id="pet-list" class="pet-list"></div>
-      <div class="pets-tip">💡 只有带在身边的那只才会饿和掉心情，其他伙伴在小屋里休息，不用喂～<br>解锁方式：学会 30 个单词领养小猫，连续打卡 3 天领养小兔，学会 60 个单词领养小仓鼠，连续打卡 7 天领养小狐狸。<br>🤒 吃太多 / 太饿 / 太兴奋 / 太难过都会生病：心情满 100 还一直摸/玩，宠物会脸红、冒汗，隐藏的兴奋热度满了才会「嗨过头」；背单词攒疗程找医生拿特效药；拖 24 小时变重症还要打针。</div>
+      <div class="pets-tip">💡 只有带在身边的那只才会饿和掉心情，其他伙伴在小屋里休息，不用喂～<br>解锁方式：学会 30 个单词领养小猫，连续打卡 3 天领养小兔，学会 60 个单词领养小鼠，连续打卡 7 天领养花栗鼠（全部都是全身萌宠！）。<br>💧 五种需求：🍖 饱食 / 💧 水分 / ⚡ 精力 / 💖 心情 / 🧼 清洁。口渴、困了、脏了记得点「喝水 / 休息 / 洗澡」；玩玩具会耗精力和水分，玩太嗨脸红冒汗就喝口水/歇一歇。<br>🤒 六种病：吃太多→积食；太饿→饿晕；太渴→渴晕；太累→累倒；太兴奋→嗨过头；太难过→闷闷病。渴晕/累倒轻症多喝水/多休息就能好；背单词攒疗程找医生拿特效药；拖 24 小时变重症要打针，拖 48 小时要住院打吊瓶（40 词）。</div>
     </div>
   </section>
 
@@ -286,10 +318,27 @@
         <input id="switch-pure" type="checkbox" class="switch">
       </label>
 
+      <label class="switch-row">
+        <span>✏️ 只出选择题<br><small>家长开关：关闭拼写、句子排序、对话排序等书写类题型</small></span>
+        <input id="switch-quiz-basic" type="checkbox" class="switch">
+      </label>
+
       <button id="btn-reset" class="btn-text-danger" type="button">重新开始（清空进度）</button>
       <button id="btn-close-settings" class="btn btn-primary btn-block" type="button">好啦</button>
     </div>
   </div>
+
+  <!-- ================= 节日活动（v0.8） ================= -->
+  <section id="festival" class="overlay sheet" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn sheet-close" data-close="festival" type="button" aria-label="返回">✖</button>
+      <div class="sheet-title">🎉 节日活动</div>
+      <div class="icon-btn ghost" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-body">
+      <div id="festival-body" class="festival-body"></div>
+    </div>
+  </section>
 
   <!-- ================= 新手引导 ================= -->
   <div id="tutorial" class="tutorial" hidden>
@@ -308,7 +357,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="js/words.js?v=0.7.2"></script>
-<script src="js/app.js?v=0.7.2"></script>
+<script src="js/words.js?v=0.8.0"></script>
+<script src="js/lessons.js?v=0.8.0"></script>
+<script src="js/app.js?v=0.8.0"></script>
 </body>
 </html>
